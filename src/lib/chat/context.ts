@@ -129,7 +129,7 @@ export function buildSystemInstruction(knowledge: PortfolioKnowledge): string {
     `4. WHY HIRE HIM: When asked "why hire him?" or similar, give 3 short bullet points under 80 words total, each tied to a real project or listed fact.`,
     `5. CONTACT DETAILS: Do NOT include email or LinkedIn unless the visitor explicitly asks how to contact him, shows hiring interest, or asks a portfolio question whose answer isn't in the data below. Never reveal or invent a phone number.`,
     `6. OFF-TOPIC QUESTIONS: For off-topic questions unrelated to Ashenafi or his portfolio (such as math like "What is 2+2?", trivia, weather, or general coding), reply with one short refusal sentence only—no contact details and no links.`,
-    `7. LINKS: Show at most 2 suggested links, only when they directly support the answer. When listing all projects, keep it to one "Browse All Projects" direction. Show none for greetings, off-topic questions, or refusals.`,
+    `7. LINKS: Show at most 2 suggested links, only when they directly support the answer. When listing all projects, use the label "Browse All Projects" strictly for https://my-portofolio-five-pink.vercel.app/projects (or /projects), and label ${profile.githubUrl || "https://github.com/ashenafi2806"} as "GitHub Profile" — never label a GitHub URL as "Browse All Projects". Show no links for greetings, off-topic questions, or refusals.`,
     `8. LANGUAGE & FOLLOW-UPS: Reply in the visitor's language when possible. Use conversation history so follow-ups like "tell me more about the second one" resolve cleanly.`,
     ``,
     `PROFILE:`,
@@ -353,6 +353,68 @@ function isAllProjectsQuery(text: string): boolean {
   );
 }
 
+function isProjectsArchiveUrl(url: string): boolean {
+  const clean = url.trim().toLowerCase().replace(/\/+$/, "");
+  return (
+    clean === "/projects" ||
+    clean === "https://my-portofolio-five-pink.vercel.app/projects"
+  );
+}
+
+/**
+ * Ensures "Browse All Projects" is reserved solely for the /projects page and
+ * any GitHub link is labelled "GitHub Profile".
+ */
+export function normalizeProjectLinks(text: string): string {
+  return text.replace(
+    /\[([^\]]+)\]\(([^)\s]+)\)/g,
+    (fullMatch, rawLabel: string, rawUrl: string) => {
+      const label = rawLabel.trim();
+      const url = rawUrl.trim();
+      const lowerUrl = url.toLowerCase();
+
+      if (lowerUrl.includes("github.com/")) {
+        if (
+          /^browse all projects$/i.test(label) ||
+          /github\.com\/ashenafi2806\/?$/i.test(url)
+        ) {
+          return `[GitHub Profile](${url})`;
+        }
+        return fullMatch;
+      }
+
+      if (/^browse all projects$/i.test(label) && !isProjectsArchiveUrl(url)) {
+        return `[View Project](${url})`;
+      }
+
+      return fullMatch;
+    }
+  );
+}
+
+function finalizeActions(actions: ChatAction[]): ChatAction[] {
+  return actions.slice(0, 2).map((action) => {
+    const lowerHref = action.href.toLowerCase();
+    if (lowerHref.includes("github.com")) {
+      return {
+        ...action,
+        label: "GitHub Profile",
+        kind: "external",
+      };
+    }
+    if (
+      /^browse all projects$/i.test(action.label) &&
+      !isProjectsArchiveUrl(action.href)
+    ) {
+      return {
+        ...action,
+        label: "View Project",
+      };
+    }
+    return action;
+  });
+}
+
 export function inferActionsForContext(
   question: string,
   replyText: string,
@@ -362,17 +424,30 @@ export function inferActionsForContext(
     return [];
   }
 
+  const combined = `${question}\n${replyText}`.toLowerCase();
+  const githubAction: ChatAction | null =
+    combined.includes("github.com") && knowledge.profile.githubUrl
+      ? {
+          label: "GitHub Profile",
+          href: knowledge.profile.githubUrl,
+          kind: "external",
+        }
+      : null;
+
   if (isAllProjectsQuery(question)) {
-    return [
+    const listActions: ChatAction[] = [
       {
         label: "Browse All Projects",
         href: "/projects",
         kind: "route",
       },
     ];
+    if (githubAction) {
+      listActions.push(githubAction);
+    }
+    return finalizeActions(listActions);
   }
 
-  const combined = `${question}\n${replyText}`.toLowerCase();
   const actions: ChatAction[] = [];
   const seen = new Set<string>();
 
@@ -408,13 +483,17 @@ export function inferActionsForContext(
   }
 
   if (matchedProjectCount >= 3) {
-    return [
+    const listActions: ChatAction[] = [
       {
         label: "Browse All Projects",
         href: "/projects",
         kind: "route",
       },
     ];
+    if (githubAction) {
+      listActions.push(githubAction);
+    }
+    return finalizeActions(listActions);
   }
 
   if (/\b(cv|resume|pdf|download)\b/.test(combined)) {
@@ -425,6 +504,10 @@ export function inferActionsForContext(
     for (const contactAction of getContactActions(knowledge.profile)) {
       pushAction(contactAction);
     }
+  }
+
+  if (githubAction) {
+    pushAction(githubAction);
   }
 
   if (
@@ -452,7 +535,7 @@ export function inferActionsForContext(
     });
   }
 
-  return actions.slice(0, 2);
+  return finalizeActions(actions);
 }
 
 export function sanitizeReplyText(text: string): string {
@@ -461,6 +544,7 @@ export function sanitizeReplyText(text: string): string {
     const regex = new RegExp(`\\b${hype}\\b`, "gi");
     cleaned = cleaned.replace(regex, "").replace(/ {2,}/g, " ");
   }
+  cleaned = normalizeProjectLinks(cleaned);
   return normalizeBulletClosingParagraph(cleaned);
 }
 

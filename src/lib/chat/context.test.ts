@@ -11,7 +11,6 @@ import {
   buildFallbackReply,
   buildSystemInstruction,
   finalizeAssistantReply,
-  inferActionsForContext,
   normalizeBulletClosingParagraph,
   type PortfolioKnowledge,
 } from "./context";
@@ -119,19 +118,36 @@ describe("Portfolio Chat Context & Fallback", () => {
     expect(res.reply.toLowerCase()).not.toContain("google-backed");
   });
 
-  it("returns one 'Browse All Projects' link when listing all projects", () => {
+  it("keeps 'Browse All Projects' strictly for /projects and labels GitHub as 'GitHub Profile'", () => {
     const res = buildFallbackReply("List all his projects", KNOWLEDGE);
     expect(res.actions).toEqual([
       { label: "Browse All Projects", href: "/projects", kind: "route" },
     ]);
 
-    const inferred = inferActionsForContext(
+    const finalized = finalizeAssistantReply(
       "Show me all projects",
-      "He built Textile ERP, AlFerid, Social Spark, and Organization Application Platform.",
-      KNOWLEDGE
+      "Explore [Browse All Projects](https://my-portofolio-five-pink.vercel.app/projects) or [Browse All Projects](https://github.com/ashenafi2806).",
+      {
+        ...KNOWLEDGE,
+        profile: {
+          ...SEED_PROFILE,
+          githubUrl: "https://github.com/ashenafi2806",
+        },
+      }
     );
-    expect(inferred).toEqual([
+    expect(finalized.reply).toContain(
+      "[Browse All Projects](https://my-portofolio-five-pink.vercel.app/projects)"
+    );
+    expect(finalized.reply).toContain(
+      "[GitHub Profile](https://github.com/ashenafi2806)"
+    );
+    expect(finalized.actions).toEqual([
       { label: "Browse All Projects", href: "/projects", kind: "route" },
+      {
+        label: "GitHub Profile",
+        href: "https://github.com/ashenafi2806",
+        kind: "external",
+      },
     ]);
   });
 

@@ -32,6 +32,57 @@ const INITIAL_MESSAGE: UiMessage = {
 
 const MAX_CHARS = 500;
 
+function renderMessageContent(content: string) {
+  const linkRegex = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = linkRegex.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(content.slice(lastIndex, match.index));
+    }
+    const label = match[1];
+    const href = match[2];
+    const isInternal = href.startsWith("/");
+    const isExternal = href.startsWith("https://") || href.startsWith("http://");
+
+    if (isInternal) {
+      nodes.push(
+        <Link
+          key={`inline-link-${keyIdx++}`}
+          href={href}
+          className="font-semibold text-emerald underline underline-offset-2 hover:text-emerald-hover"
+        >
+          {label}
+        </Link>
+      );
+    } else if (isExternal) {
+      nodes.push(
+        <a
+          key={`inline-link-${keyIdx++}`}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-emerald underline underline-offset-2 hover:text-emerald-hover"
+        >
+          {label}
+        </a>
+      );
+    } else {
+      nodes.push(match[0]);
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < content.length) {
+    nodes.push(content.slice(lastIndex));
+  }
+
+  return nodes.length > 0 ? nodes : content;
+}
+
 const QUICK_PROMPTS = [
   "Why hire him?",
   "Which ERP & backend systems did he build?",
@@ -284,7 +335,7 @@ export function PortfolioChatbot({ email }: { email: string }) {
                         : "rounded-bl-sm border border-line bg-band/70 text-ink"
                     )}
                   >
-                    {msg.content}
+                    {renderMessageContent(msg.content)}
                   </div>
 
                   {msg.role === "assistant" &&
