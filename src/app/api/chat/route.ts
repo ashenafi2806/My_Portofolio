@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import {
   buildFallbackReply,
   buildSystemInstruction,
-  inferActionsForContext,
-  sanitizeReplyText,
+  finalizeAssistantReply,
+  isOffTopicOrRefusal,
   type PortfolioKnowledge,
 } from "@/lib/chat/context";
 import {
@@ -155,17 +155,33 @@ export async function POST(req: Request) {
   const latestQuestion =
     parsed.data.messages[parsed.data.messages.length - 1]?.content ?? "";
 
+  // Short-circuit clear off-topic prompts so they always return one brief refusal with zero links
+  if (
+    isOffTopicOrRefusal(
+      latestQuestion,
+      "",
+      parsed.data.messages.length > 1
+    )
+  ) {
+    const refusal = buildFallbackReply(parsed.data.messages, knowledge);
+    return NextResponse.json({
+      reply: refusal.reply,
+      actions: [],
+      source: "fallback",
+    });
+  }
+
   const geminiReply = await callGemini(parsed.data.messages, knowledge);
 
   if (geminiReply) {
-    const cleanReply = sanitizeReplyText(geminiReply);
+    const finalized = finalizeAssistantReply(
+      latestQuestion,
+      geminiReply,
+      knowledge
+    );
     return NextResponse.json({
-      reply: cleanReply,
-      actions: inferActionsForContext(
-        latestQuestion,
-        cleanReply,
-        knowledge
-      ),
+      reply: finalized.reply,
+      actions: finalized.actions,
       source: "gemini",
     });
   }

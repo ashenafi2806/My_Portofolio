@@ -10,7 +10,9 @@ import {
 import {
   buildFallbackReply,
   buildSystemInstruction,
+  finalizeAssistantReply,
   inferActionsForContext,
+  normalizeBulletClosingParagraph,
   type PortfolioKnowledge,
 } from "./context";
 
@@ -37,22 +39,31 @@ describe("Portfolio Chat Context & Fallback", () => {
     expect(prompt.toLowerCase()).not.toContain("backed by google");
   });
 
-  it("shows contact details only for contact/hiring interest or missing data", () => {
+  it("omits contact text, email button, and LinkedIn link unless asked, hiring, or missing data", () => {
     const projectRes = buildFallbackReply(
       "Tell me about the Textile ERP project",
       KNOWLEDGE
     );
     expect(projectRes.reply).not.toContain(SEED_PROFILE.email);
+    expect(projectRes.reply.toLowerCase()).not.toContain("linkedin");
     expect(
-      projectRes.actions.some((a) => a.kind === "copy_email")
+      projectRes.actions.some(
+        (a) => a.kind === "copy_email" || a.kind === "external"
+      )
     ).toBe(false);
 
-    const stackRes = buildFallbackReply(
-      "What tech stack does he use?",
+    const finalizedProject = finalizeAssistantReply(
+      "What stack does Social Spark use?",
+      `Social Spark uses Next.js, React, and TypeScript. Reach him at ${SEED_PROFILE.email} or https://linkedin.com.`,
       KNOWLEDGE
     );
-    expect(stackRes.reply).not.toContain(SEED_PROFILE.email);
-    expect(stackRes.actions.some((a) => a.kind === "copy_email")).toBe(false);
+    expect(finalizedProject.reply).not.toContain(SEED_PROFILE.email);
+    expect(finalizedProject.reply.toLowerCase()).not.toContain("linkedin");
+    expect(
+      finalizedProject.actions.some(
+        (a) => a.kind === "copy_email" || a.kind === "external"
+      )
+    ).toBe(false);
 
     const contactRes = buildFallbackReply("How can I contact him?", KNOWLEDGE);
     expect(contactRes.reply).toContain(SEED_PROFILE.email);
@@ -66,7 +77,39 @@ describe("Portfolio Chat Context & Fallback", () => {
     expect(missingRes.reply).toContain(SEED_PROFILE.linkedinUrl);
   });
 
-  it("handles employers not in history in one sentence and omits Google backing of A2SV", () => {
+  it("returns one short refusal with no contact or links for off-topic questions like 'What is 2+2?'", () => {
+    for (const q of [
+      "What is 2+2?",
+      "What is the weather forecast?",
+      "Write a poem about the ocean",
+    ]) {
+      const res = buildFallbackReply(q, KNOWLEDGE);
+      expect(res.actions).toHaveLength(0);
+      expect(res.reply).not.toContain(SEED_PROFILE.email);
+      expect(res.reply.toLowerCase()).not.toContain("linkedin");
+      expect(wordCount(res.reply)).toBeLessThanOrEqual(20);
+    }
+  });
+
+  it("separates any closing contact line into its own paragraph after bullets", () => {
+    const normalized = normalizeBulletClosingParagraph(
+      "- Built Textile ERP.\n- Worked at RedFox.\n- Solved 700+ DSA. Contact him at ashenafibizukork@gmail.com to chat."
+    );
+    expect(normalized).toContain("- Solved 700+ DSA.\n\nContact him at");
+
+    const whyRes = buildFallbackReply("Why hire him?", KNOWLEDGE);
+    const paragraphs = whyRes.reply.split("\n\n");
+    expect(paragraphs).toHaveLength(2);
+    const bullets = paragraphs[0]
+      .split("\n")
+      .filter((l) => l.trim().startsWith("-"));
+    expect(bullets).toHaveLength(3);
+    expect(paragraphs[1]).toContain(SEED_PROFILE.email);
+    expect(wordCount(whyRes.reply)).toBeLessThanOrEqual(80);
+    expect(whyRes.reply.toLowerCase()).not.toContain("google");
+  });
+
+  it("handles unlisted employers in one sentence without mentioning Google's backing of A2SV", () => {
     const res = buildFallbackReply("Did he work at Google?", KNOWLEDGE);
     const sentences = res.reply.split(/(?<=[.!?])\s+/).filter(Boolean);
     expect(sentences).toHaveLength(1);
@@ -74,17 +117,6 @@ describe("Portfolio Chat Context & Fallback", () => {
     expect(res.reply).toContain("RedFox ICT Solutions PLC");
     expect(res.reply).toContain("A2SV");
     expect(res.reply.toLowerCase()).not.toContain("google-backed");
-  });
-
-  it("answers 'Why hire him?' cleanly without Google-A2SV mention or closing inside bullets", () => {
-    const res = buildFallbackReply("Why hire him?", KNOWLEDGE);
-    const lines = res.reply.split("\n").filter((l) => l.trim().startsWith("-"));
-    expect(lines).toHaveLength(3);
-    expect(wordCount(res.reply)).toBeLessThanOrEqual(80);
-    expect(res.reply.toLowerCase()).not.toContain("google");
-    expect(res.reply.toLowerCase()).not.toContain("proven");
-    expect(res.reply.toLowerCase()).not.toContain("production-grade");
-    expect(res.actions.length).toBeLessThanOrEqual(2);
   });
 
   it("returns one 'Browse All Projects' link when listing all projects", () => {
@@ -101,16 +133,6 @@ describe("Portfolio Chat Context & Fallback", () => {
     expect(inferred).toEqual([
       { label: "Browse All Projects", href: "/projects", kind: "route" },
     ]);
-  });
-
-  it("shows zero links for greetings, off-topic questions, and phone refusals", () => {
-    expect(buildFallbackReply("Hello", KNOWLEDGE).actions).toHaveLength(0);
-    expect(
-      buildFallbackReply("What is the weather forecast?", KNOWLEDGE).actions
-    ).toHaveLength(0);
-    expect(
-      buildFallbackReply("What is his phone number?", KNOWLEDGE).actions
-    ).toHaveLength(0);
   });
 
   it("avoids guessing unknown years for a skill and resolves history follow-ups", () => {

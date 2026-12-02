@@ -23,12 +23,42 @@ const HYPE_WORDS = ["proven", "production-grade"];
 
 function stripGoogleA2svReference(text: string): string {
   return text
-    .replace(/\bnon-profit tech academy backed by google\b/gi, "software engineering academy")
+    .replace(
+      /\bnon-profit tech academy backed by google\b/gi,
+      "software engineering academy"
+    )
     .replace(/\bgoogle-backed\b/gi, "")
     .replace(/\bbacked by google\b/gi, "")
     .replace(/companies such as google,?\s*/gi, "companies such as ")
-    .replace(/\s{2,}/g, " ")
+    .replace(/ {2,}/g, " ")
     .trim();
+}
+
+/**
+ * Separates any trailing contact / follow-up sentence attached to the final bullet
+ * into its own paragraph after a blank line.
+ */
+export function normalizeBulletClosingParagraph(text: string): string {
+  const lines = text.trim().split("\n");
+  const lastIdx = lines.length - 1;
+  if (lastIdx < 0) return text.trim();
+
+  const lastLine = lines[lastIdx]?.trim() ?? "";
+  const isBullet = /^[-*•]\s+/.test(lastLine);
+  if (!isBullet) return text.trim();
+
+  const closingMatch = lastLine.match(
+    /^([-*•]\s+.+?[.!?])\s+((?:contact|reach|email|message|connect|feel free|get in touch|visit)\b.+)$/i
+  );
+  if (!closingMatch) return text.trim();
+
+  const updatedLines = [
+    ...lines.slice(0, lastIdx),
+    closingMatch[1].trim(),
+    "",
+    closingMatch[2].trim(),
+  ];
+  return updatedLines.join("\n").trim();
 }
 
 export function buildSystemInstruction(knowledge: PortfolioKnowledge): string {
@@ -94,13 +124,13 @@ export function buildSystemInstruction(knowledge: PortfolioKnowledge): string {
     ``,
     `STRICT RULES:`,
     `1. LENGTH & TONE: Keep answers under 80 words by default. Be direct and factual. Never use hype words such as "proven", "production-grade", "world-class", or "cutting-edge". State only facts present in the portfolio data below.`,
-    `2. FORMATTING: When using bullet points, keep each bullet strictly to its point and put any closing sentence in its own separate paragraph (separated by a blank line), never inside a bullet.`,
+    `2. FORMATTING: When using bullet points, keep each bullet strictly to its point and put any closing sentence (such as a contact line) in its own separate paragraph separated by a blank line, never inside a bullet.`,
     `3. EXPERIENCE & EMPLOYERS: Only cite the listed roles and dates below. Do not mention Google's backing of A2SV. If asked about an employer not in EXPERIENCE below, say so in one sentence and name his actual experience (${experiences.map((e) => `${e.role} at ${e.company}, ${e.period}`).join("; ")}). If asked years of experience with a skill that has no year count in the data, say exact years aren't listed, mention related projects from the data, and suggest contacting him. Never guess.`,
     `4. WHY HIRE HIM: When asked "why hire him?" or similar, give 3 short bullet points under 80 words total, each tied to a real project or listed fact.`,
-    `5. CONTACT DETAILS: Show contact details (${profile.email} / ${linkedinDisplay}) ONLY when the visitor asks for contact details, expresses hiring or interview interest, or asks a portfolio question whose answer isn't in the data below. Never reveal or invent a phone number.`,
-    `6. LINKS: Show at most 2 suggested links, only when they directly support the answer. When listing all projects, keep it to one "Browse All Projects" direction. Show none for greetings, off-topic questions, or refusals.`,
-    `7. LANGUAGE & FOLLOW-UPS: Reply in the visitor's language when possible. Use conversation history so follow-ups like "tell me more about the second one" resolve cleanly.`,
-    `8. SCOPE: If a question is unrelated to Ashenafi's engineering work, background, stack, or hiring/contact, politely decline and redirect without links.`,
+    `5. CONTACT DETAILS: Do NOT include email or LinkedIn unless the visitor explicitly asks how to contact him, shows hiring interest, or asks a portfolio question whose answer isn't in the data below. Never reveal or invent a phone number.`,
+    `6. OFF-TOPIC QUESTIONS: For off-topic questions unrelated to Ashenafi or his portfolio (such as math like "What is 2+2?", trivia, weather, or general coding), reply with one short refusal sentence only—no contact details and no links.`,
+    `7. LINKS: Show at most 2 suggested links, only when they directly support the answer. When listing all projects, keep it to one "Browse All Projects" direction. Show none for greetings, off-topic questions, or refusals.`,
+    `8. LANGUAGE & FOLLOW-UPS: Reply in the visitor's language when possible. Use conversation history so follow-ups like "tell me more about the second one" resolve cleanly.`,
     ``,
     `PROFILE:`,
     `- Name: ${profile.fullName}`,
@@ -178,27 +208,142 @@ export function isPureGreeting(text: string): boolean {
   );
 }
 
+function hasPortfolioOrPersonCue(question: string): boolean {
+  const q = question.toLowerCase();
+  if (
+    /\b(ashenafi|he|his|him|you|your|portfolio|cv|resume|project|projects|erp|flutter|next\.?js|nest\.?js|typescript|react|node\.?js|prisma|mysql|redis|stack|skill|skills|tech|experience|redfox|a2sv|aau|university|addis|education|certificate|dsa|leetcode|codeforces|alferid|social spark|medical|hire|hiring|recruit|interview|available|availability|contact|email|linkedin|phone|whatsapp|github|salary|notice|relocate|gpa|first|1st|second|2nd|third|3rd|last)\b/.test(
+      q
+    )
+  ) {
+    return true;
+  }
+  // Amharic script questions about Ashenafi
+  if (/[\u1200-\u137F]/.test(question)) {
+    return true;
+  }
+  return false;
+}
+
 export function isOffTopicOrRefusal(
   question: string,
-  replyText: string
+  replyText: string,
+  hasHistory = false
 ): boolean {
   const r = replyText.toLowerCase();
   if (
     r.includes("only answer questions about ashenafi") ||
     r.includes("unrelated to ashenafi") ||
     r.includes("please ask about ashenafi") ||
-    r.includes("keeps his phone number private")
+    r.includes("keeps his phone number private") ||
+    r.includes("cannot help with") ||
+    r.includes("can only help with")
   ) {
     return true;
   }
 
-  const q = question.toLowerCase();
-  const offTopicPattern =
-    /\b(weather|forecast|recipe|cook|joke|poem|capital of|homework|solve this equation|bitcoin|stock price|football|movie)\b/;
-  const portfolioHint =
-    /\b(ashenafi|portfolio|project|erp|flutter|next\.?js|nest\.?js|stack|skill|experience|cv|resume|hire|contact|email|linkedin|a2sv|aau|redfox|alferid|social spark|medical)\b/;
+  const q = question.trim().toLowerCase();
+  // Pure arithmetic expressions (e.g. "What is 2+2?", "15 * 3")
+  if (/\d+\s*[+\-*/^=]\s*\d+/.test(q) && !hasPortfolioOrPersonCue(q)) {
+    return true;
+  }
 
-  return offTopicPattern.test(q) && !portfolioHint.test(q);
+  const explicitOffTopic =
+    /\b(weather|forecast|recipe|cook|joke|poem|capital of|homework|equation|bitcoin|stock price|football|soccer|movie|music|song|president|planet)\b/;
+  if (explicitOffTopic.test(q) && !hasPortfolioOrPersonCue(q)) {
+    return true;
+  }
+
+  const isFollowUpPhrase =
+    hasHistory &&
+    /\b(more|elaborate|explain|details|it|that|them|one|second|first|third|last|why)\b/.test(
+      q
+    );
+
+  // Non-greeting single questions with zero link to Ashenafi, pronouns, or portfolio terms
+  if (
+    q.length > 0 &&
+    !isPureGreeting(question) &&
+    !hasPortfolioOrPersonCue(question) &&
+    !isFollowUpPhrase
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function allowsContactDetails(
+  question: string,
+  replyText: string,
+  knowledge: PortfolioKnowledge
+): boolean {
+  if (isPureGreeting(question) || isOffTopicOrRefusal(question, replyText)) {
+    return false;
+  }
+
+  const q = question.toLowerCase();
+  const r = replyText.toLowerCase();
+
+  // Explicit contact ask or hiring / interview intent
+  if (
+    /\b(contact|email|e-mail|linkedin|reach|get in touch|hire|hiring|recruit|interview|available|availability|open to|why him|why ashenafi)\b/.test(
+      q
+    )
+  ) {
+    return true;
+  }
+
+  // Missing-in-data portfolio questions (e.g. unknown skill years or unlisted personal detail)
+  if (
+    /\b(isn't listed|not listed|not specified|not mentioned|no figure|don't have|do not have|not included|not provided|unavailable in the portfolio)\b/.test(
+      r
+    ) ||
+    /\b(how many years|years of experience|how long has|years with|years using)\b/.test(
+      q
+    )
+  ) {
+    return true;
+  }
+
+  // Unlisted employer? Rule 2 says 1 sentence + actual experience (no extra contact unless asked)
+  if (detectUnlistedEmployer(question, knowledge.experiences)) {
+    return false;
+  }
+
+  return false;
+}
+
+function stripUnrequestedContact(
+  text: string,
+  profile: Profile
+): string {
+  const escapedEmail = profile.email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const lines = text.split("\n");
+  const filteredLines = lines.filter((line) => {
+    const l = line.toLowerCase();
+    const mentionsContact =
+      new RegExp(escapedEmail, "i").test(line) ||
+      l.includes("linkedin.com") ||
+      /\b(?:contact|reach|email)\s+(?:him|ashenafi|me)\b/.test(l);
+    return !mentionsContact;
+  });
+
+  const joined = filteredLines.join("\n").trim();
+  if (joined.length > 0) {
+    return joined.replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  // Fallback if contact was inline in a single paragraph
+  return text
+    .replace(
+      new RegExp(
+        `[^.!?\\n]*(?:${escapedEmail}|linkedin\\.com|(?:contact|reach|email)\\s+(?:him|ashenafi))[^.!?\\n]*[.!?]?`,
+        "gi"
+      ),
+      ""
+    )
+    .replace(/ {2,}/g, " ")
+    .trim();
 }
 
 function isAllProjectsQuery(text: string): boolean {
@@ -217,8 +362,6 @@ export function inferActionsForContext(
     return [];
   }
 
-  const combined = `${question}\n${replyText}`.toLowerCase();
-
   if (isAllProjectsQuery(question)) {
     return [
       {
@@ -229,6 +372,7 @@ export function inferActionsForContext(
     ];
   }
 
+  const combined = `${question}\n${replyText}`.toLowerCase();
   const actions: ChatAction[] = [];
   const seen = new Set<string>();
 
@@ -277,12 +421,7 @@ export function inferActionsForContext(
     pushAction(getCvAction(knowledge.profile));
   }
 
-  // Only show contact actions when visitor asks for contact, shows hiring interest, or data is missing
-  if (
-    /\b(contact|email|linkedin|hire|hiring|interview|reach|recruit|available|availability|isn't listed|not listed|not specified|no figure)\b/.test(
-      combined
-    )
-  ) {
+  if (allowsContactDetails(question, replyText, knowledge)) {
     for (const contactAction of getContactActions(knowledge.profile)) {
       pushAction(contactAction);
     }
@@ -322,7 +461,32 @@ export function sanitizeReplyText(text: string): string {
     const regex = new RegExp(`\\b${hype}\\b`, "gi");
     cleaned = cleaned.replace(regex, "").replace(/ {2,}/g, " ");
   }
-  return cleaned.trim();
+  return normalizeBulletClosingParagraph(cleaned);
+}
+
+export function finalizeAssistantReply(
+  question: string,
+  rawReply: string,
+  knowledge: PortfolioKnowledge
+): { reply: string; actions: ChatAction[] } {
+  if (isOffTopicOrRefusal(question, rawReply)) {
+    return {
+      reply:
+        "I can only answer questions about Ashenafi's projects, experience, skills, education, or hiring details.",
+      actions: [],
+    };
+  }
+
+  let reply = sanitizeReplyText(rawReply);
+  const canShowContact = allowsContactDetails(question, reply, knowledge);
+  if (!canShowContact) {
+    reply = stripUnrequestedContact(reply, knowledge.profile);
+  }
+
+  return {
+    reply,
+    actions: inferActionsForContext(question, reply, knowledge),
+  };
 }
 
 function findReferencedProjectsInHistory(
@@ -417,7 +581,6 @@ function detectUnlistedEmployer(
   const candidate = match[1].trim();
   const normalized = candidate.toLowerCase();
 
-  // Ignore generic role nouns rather than company names
   if (
     /^(?:a|an|the|any|some|that|this)\s/.test(normalized) ||
     /^(?:startup|company|companies|erp|backend|frontend|mobile|web)$/.test(
@@ -466,23 +629,23 @@ export function buildFallbackReply(
     };
   }
 
-  // 2. Phone privacy refusal -> zero links
+  // 2. Phone privacy refusal -> one short refusal, zero links
   if (/\b(phone|whatsapp|mobile number|telephone|call me|text me)\b/.test(q)) {
     return {
-      reply: `Ashenafi keeps his phone number private. Please reach him via email (${profile.email}) or LinkedIn (${linkedin}).`,
+      reply: `Ashenafi keeps his phone number private.`,
       actions: [],
     };
   }
 
-  // 3. Off-topic question -> refusal with zero links
-  if (isOffTopicOrRefusal(latestQuestion, "")) {
+  // 3. Off-topic question ("What is 2+2?", etc.) -> one short refusal only, zero contact text, zero links
+  if (isOffTopicOrRefusal(latestQuestion, "", messages.length > 1)) {
     return {
-      reply: `I can only answer questions about Ashenafi's projects, experience, skills, education, or contact details. What would you like to know about his portfolio?`,
+      reply: `I can only answer questions about Ashenafi's portfolio, projects, experience, and hiring details.`,
       actions: [],
     };
   }
 
-  // 4. Unlisted employer check -> single sentence stating actual experience, no Google/A2SV mention
+  // 4. Unlisted employer check -> single sentence naming actual experience, no Google-A2SV mention, no contact links
   const unlistedEmployer = detectUnlistedEmployer(latestQuestion, experiences);
   if (unlistedEmployer) {
     const actualExp = experiences
@@ -530,7 +693,7 @@ export function buildFallbackReply(
     }
   }
 
-  // 6. "Why hire him?" -> 3 concise fact-tied bullets under 80 words, no Google-A2SV mention, hiring interest -> contact ok
+  // 6. "Why hire him?" -> 3 concise bullets + closing contact line in its own separate paragraph
   if (
     /\b(why hire|why should we hire|why ashenafi|why him|strengths|stand out|strong candidate)\b/.test(
       q
@@ -538,9 +701,11 @@ export function buildFallbackReply(
   ) {
     const reply = sanitizeReplyText(
       [
-        `- End-to-end delivery: Built the Textile Factory ERP Ecosystem (NestJS/MySQL/Redis + Flutter app) and AlFerid Hifz system.`,
-        `- Listed experience: Full Stack Developer at RedFox ICT Solutions PLC (11/2025 – 05/2026) and Web Developer Intern at A2SV (06/2025 – 08/2025).`,
-        `- CS fundamentals: B.Sc. Computer Science student at Addis Ababa University with 700+ solved problems on LeetCode and Codeforces.`,
+        `- Built the Textile Factory ERP Ecosystem (NestJS, MySQL, Redis, Flutter) and AlFerid Hifz system.`,
+        `- Worked as Full Stack Developer at RedFox ICT Solutions PLC (11/2025 – 05/2026) and Web Developer Intern at A2SV (06/2025 – 08/2025).`,
+        `- Studying B.Sc. Computer Science at Addis Ababa University with 700+ solved problems on LeetCode and Codeforces.`,
+        ``,
+        `Contact him at ${profile.email} or LinkedIn (${linkedin}) to discuss a role.`,
       ].join("\n")
     );
     return {
@@ -556,7 +721,7 @@ export function buildFallbackReply(
     };
   }
 
-  // 7. Skill-years question where no figure exists in portfolio data -> suggests contacting
+  // 7. Skill-years question where no figure exists in data -> allowed to suggest contact
   if (
     /\b(how many years|years of experience|how long has|years with|years using)\b/.test(
       q
@@ -571,7 +736,7 @@ export function buildFallbackReply(
             .join(", ")}.`
         : "";
     const reply = sanitizeReplyText(
-      `Exact years for that skill aren't listed in the portfolio data (his listed roles are RedFox ICT Solutions PLC, 11/2025 – 05/2026, and A2SV, 06/2025 – 08/2025).${projectMention} Contact him at ${profile.email} or ${linkedin} for exact timeline details.`
+      `Exact years for that skill aren't listed in the portfolio data (his listed roles are RedFox ICT Solutions PLC, 11/2025 – 05/2026, and A2SV, 06/2025 – 08/2025).${projectMention} Contact him at ${profile.email} or ${linkedin} for details.`
     );
     const actions: ChatAction[] = [];
     if (matched[0]) {
@@ -609,7 +774,7 @@ export function buildFallbackReply(
     };
   }
 
-  // 9. Specific project / domain query -> no unprompted contact details
+  // 9. Specific project / domain query -> no contact text/links
   const matchedProjects = matchProjectsByQuery(latestQuestion, projects);
   if (
     /\b(erp|textile|factory|alferid|hifz|social spark|medical|a2sv portal|application platform|flutter|mobile|backend)\b/.test(
@@ -647,7 +812,7 @@ export function buildFallbackReply(
     return { reply, actions };
   }
 
-  // 10. CV / Resume -> no unprompted contact details
+  // 10. CV / Resume -> no contact text/links
   if (/\b(cv|resume|pdf)\b/.test(q)) {
     return {
       reply: profile.cvUrl
@@ -662,17 +827,17 @@ export function buildFallbackReply(
 
   // 11. Contact / Hiring / Availability -> show email + LinkedIn
   if (
-    /\b(available|availability|hire|hiring|interview|open to|role|contact|email|linkedin|location|timezone|reach|recruit)\b/.test(
+    /\b(available|availability|hire|hiring|interview|open to|role|contact|email|e-mail|linkedin|location|timezone|reach|recruit)\b/.test(
       q
     )
   ) {
     return {
-      reply: `${profile.availabilityLabel || "Open to full-time SWE roles"} from ${profile.location || "Addis Ababa, Ethiopia"} (EAT / UTC+3). Reach Ashenafi at ${profile.email} or LinkedIn (${linkedin}).`,
+      reply: `${profile.availabilityLabel || "Open to full-time SWE roles"} from ${profile.location || "Addis Ababa, Ethiopia"} (EAT / UTC+3). Contact Ashenafi at ${profile.email} or LinkedIn (${linkedin}).`,
       actions: getContactActions(profile),
     };
   }
 
-  // 12. Experience / Education / DSA -> no Google/A2SV mention, no unprompted contact details
+  // 12. Experience / Education / DSA -> no Google/A2SV mention, no unrequested contact text/links
   if (
     /\b(experience|work history|redfox|a2sv|education|university|aau|degree|dsa|leetcode|codeforces|certificate|background)\b/.test(
       q
@@ -693,7 +858,7 @@ export function buildFallbackReply(
     };
   }
 
-  // 13. Skills / Stack -> no unprompted contact details
+  // 13. Skills / Stack -> no contact text/links
   if (
     /\b(stack|skills|tech|technologies|languages|frameworks|tools|frontend|backend)\b/.test(
       q
@@ -708,7 +873,7 @@ export function buildFallbackReply(
     };
   }
 
-  // 14. Answer not in portfolio data -> give email + LinkedIn
+  // 14. Portfolio question whose answer isn't in the portfolio data -> give email + LinkedIn
   return {
     reply: sanitizeReplyText(
       `That detail isn't listed in the portfolio data. For more information, contact Ashenafi at ${profile.email} or LinkedIn (${linkedin}).`
