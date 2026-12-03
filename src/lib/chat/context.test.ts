@@ -118,15 +118,16 @@ describe("Portfolio Chat Context & Fallback", () => {
     expect(res.reply.toLowerCase()).not.toContain("google-backed");
   });
 
-  it("keeps 'Browse All Projects' strictly for /projects and labels GitHub as 'GitHub Profile'", () => {
+  it("removes plain-text 'Browse All Projects: https://...' line while keeping the clickable button", () => {
     const res = buildFallbackReply("List all his projects", KNOWLEDGE);
+    expect(res.reply.toLowerCase()).not.toContain("browse all projects:");
     expect(res.actions).toEqual([
       { label: "Browse All Projects", href: "/projects", kind: "route" },
     ]);
 
     const finalized = finalizeAssistantReply(
       "Show me all projects",
-      "Explore [Browse All Projects](https://my-portofolio-five-pink.vercel.app/projects) or [Browse All Projects](https://github.com/ashenafi2806).",
+      "Ashenafi built Textile ERP, AlFerid, and Social Spark.\n\nBrowse All Projects: https://my-portofolio-five-pink.vercel.app/projects\nGitHub: https://github.com/ashenafi2806",
       {
         ...KNOWLEDGE,
         profile: {
@@ -135,11 +136,9 @@ describe("Portfolio Chat Context & Fallback", () => {
         },
       }
     );
-    expect(finalized.reply).toContain(
-      "[Browse All Projects](https://my-portofolio-five-pink.vercel.app/projects)"
-    );
-    expect(finalized.reply).toContain(
-      "[GitHub Profile](https://github.com/ashenafi2806)"
+    expect(finalized.reply).not.toContain("Browse All Projects:");
+    expect(finalized.reply).not.toContain(
+      "https://my-portofolio-five-pink.vercel.app/projects"
     );
     expect(finalized.actions).toEqual([
       { label: "Browse All Projects", href: "/projects", kind: "route" },

@@ -129,7 +129,7 @@ export function buildSystemInstruction(knowledge: PortfolioKnowledge): string {
     `4. WHY HIRE HIM: When asked "why hire him?" or similar, give 3 short bullet points under 80 words total, each tied to a real project or listed fact.`,
     `5. CONTACT DETAILS: Do NOT include email or LinkedIn unless the visitor explicitly asks how to contact him, shows hiring interest, or asks a portfolio question whose answer isn't in the data below. Never reveal or invent a phone number.`,
     `6. OFF-TOPIC QUESTIONS: For off-topic questions unrelated to Ashenafi or his portfolio (such as math like "What is 2+2?", trivia, weather, or general coding), reply with one short refusal sentence only—no contact details and no links.`,
-    `7. LINKS: Show at most 2 suggested links, only when they directly support the answer. When listing all projects, use the label "Browse All Projects" strictly for https://my-portofolio-five-pink.vercel.app/projects (or /projects), and label ${profile.githubUrl || "https://github.com/ashenafi2806"} as "GitHub Profile" — never label a GitHub URL as "Browse All Projects". Show no links for greetings, off-topic questions, or refusals.`,
+    `7. LINKS: Never write URLs, Markdown links, or plain-text link lines like "Browse All Projects: https://..." inside your reply text—the UI renders clickable buttons automatically below your message. Show at most 2 buttons, reserving "Browse All Projects" strictly for /projects and "GitHub Profile" for ${profile.githubUrl || "https://github.com/ashenafi2806"}. Show none for greetings, off-topic questions, or refusals.`,
     `8. LANGUAGE & FOLLOW-UPS: Reply in the visitor's language when possible. Use conversation history so follow-ups like "tell me more about the second one" resolve cleanly.`,
     ``,
     `PROFILE:`,
@@ -366,7 +366,9 @@ function isProjectsArchiveUrl(url: string): boolean {
  * any GitHub link is labelled "GitHub Profile".
  */
 export function normalizeProjectLinks(text: string): string {
-  return text.replace(
+  // 1. Rewrite mislabeled GitHub links, and remove redundant inline/plain-text
+  //    "Browse All Projects: https://..." lines (shown as clickable pill below).
+  let cleaned = text.replace(
     /\[([^\]]+)\]\(([^)\s]+)\)/g,
     (fullMatch, rawLabel: string, rawUrl: string) => {
       const label = rawLabel.trim();
@@ -383,13 +385,28 @@ export function normalizeProjectLinks(text: string): string {
         return fullMatch;
       }
 
-      if (/^browse all projects$/i.test(label) && !isProjectsArchiveUrl(url)) {
-        return `[View Project](${url})`;
+      if (/^browse all projects$/i.test(label)) {
+        return isProjectsArchiveUrl(url) ? "" : `[View Project](${url})`;
       }
 
       return fullMatch;
     }
   );
+
+  // Strip plain-text lines like "Browse All Projects: https://..."
+  cleaned = cleaned
+    .replace(
+      /(?:^|\n)\s*(?:[-*•]\s*)?Browse All Projects\s*[:\-–]\s*(?:https?:\/\/[^\s\n]+|\/projects\/?)\s*/gi,
+      "\n"
+    )
+    .replace(
+      /\bBrowse All Projects\s*[:\-–]\s*(?:https?:\/\/[^\s]+|\/projects\/?)/gi,
+      ""
+    )
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  return cleaned;
 }
 
 function finalizeActions(actions: ChatAction[]): ChatAction[] {
