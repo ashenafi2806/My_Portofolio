@@ -1,9 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Send } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Script from "next/script";
-import { useState } from "react";
+import { useTheme } from "next-themes";
+import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { submitContactForm } from "@/actions/contact";
 import { contactFormSchema, type ContactFormValues } from "@/lib/cms/schemas";
@@ -17,7 +19,17 @@ declare global {
   }
 }
 
+const emptySubscribe = () => () => {};
+
 export function ContactForm() {
+  const { resolvedTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const turnstileTheme = mounted && resolvedTheme === "light" ? "light" : "dark";
+
   const [status, setStatus] = useState<{
     type: "idle" | "success" | "error";
     text: string;
@@ -68,7 +80,8 @@ export function ContactForm() {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-4 rounded-2xl border border-line bg-card p-6 sm:p-8"
+      aria-busy={isSubmitting}
+      className="card-surface space-y-5 rounded-2xl border border-line bg-card p-6 sm:p-8"
       noValidate
     >
       {turnstileSiteKey && (
@@ -102,11 +115,13 @@ export function ContactForm() {
             id="contact-name"
             type="text"
             placeholder="Jane Doe"
-            className="w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald focus:outline-none"
+            className="focus-ring w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald"
             {...register("name")}
           />
           {errors.name && (
-            <p className="text-xs text-red-500">{errors.name.message}</p>
+            <p className="text-xs text-red-600 dark:text-red-400">
+              {errors.name.message}
+            </p>
           )}
         </div>
 
@@ -121,11 +136,13 @@ export function ContactForm() {
             id="contact-email"
             type="email"
             placeholder="recruiter@company.com"
-            className="w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald focus:outline-none"
+            className="focus-ring w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald"
             {...register("email")}
           />
           {errors.email && (
-            <p className="text-xs text-red-500">{errors.email.message}</p>
+            <p className="text-xs text-red-600 dark:text-red-400">
+              {errors.email.message}
+            </p>
           )}
         </div>
       </div>
@@ -141,11 +158,13 @@ export function ContactForm() {
           id="contact-subject"
           type="text"
           placeholder="Full-Stack Software Engineer Role"
-          className="w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald focus:outline-none"
+          className="focus-ring w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald"
           {...register("subject")}
         />
         {errors.subject && (
-          <p className="text-xs text-red-500">{errors.subject.message}</p>
+          <p className="text-xs text-red-600 dark:text-red-400">
+            {errors.subject.message}
+          </p>
         )}
       </div>
 
@@ -160,11 +179,13 @@ export function ContactForm() {
           id="contact-message"
           rows={5}
           placeholder="Tell me about the team, role, or project..."
-          className="w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald focus:outline-none"
+          className="focus-ring w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald"
           {...register("message")}
         />
         {errors.message && (
-          <p className="text-xs text-red-500">{errors.message.message}</p>
+          <p className="text-xs text-red-600 dark:text-red-400">
+            {errors.message.message}
+          </p>
         )}
       </div>
 
@@ -172,29 +193,81 @@ export function ContactForm() {
         <div
           className="cf-turnstile"
           data-sitekey={turnstileSiteKey}
-          data-theme="dark"
+          data-theme={turnstileTheme}
         />
       )}
 
-      {status.type === "success" && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald/40 bg-emerald-tint px-4 py-3 text-xs text-emerald">
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{status.text}</span>
-        </div>
-      )}
+      <AnimatePresence mode="wait">
+        {isSubmitting && (
+          <motion.div
+            key="loading"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-lg border border-line bg-subtle px-4 py-3 text-sm text-muted"
+          >
+            <Loader2
+              className="h-4 w-4 shrink-0 animate-spin text-emerald"
+              aria-hidden="true"
+            />
+            <span>Sending your message...</span>
+          </motion.div>
+        )}
 
-      {status.type === "error" && (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-400">
-          {status.text}
-        </div>
-      )}
+        {!isSubmitting && status.type === "success" && (
+          <motion.div
+            key="success"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.22 }}
+            role="status"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald/40 bg-emerald-tint px-4 py-3 text-sm text-emerald"
+          >
+            <span className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{status.text}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setStatus({ type: "idle", text: "" })}
+              className="focus-ring cursor-pointer rounded px-2 py-0.5 font-mono text-xs font-semibold underline underline-offset-2"
+            >
+              Dismiss
+            </button>
+          </motion.div>
+        )}
+
+        {!isSubmitting && status.type === "error" && (
+          <motion.div
+            key="error"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.22 }}
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{status.text}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald px-5 py-3 text-xs font-semibold text-on-emerald transition hover:bg-emerald-hover disabled:cursor-not-allowed disabled:opacity-60"
+        className="focus-ring inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald px-5 py-3 text-sm font-semibold text-on-emerald transition hover:bg-emerald-hover disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+        {isSubmitting ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <Send className="h-4 w-4" aria-hidden="true" />
+        )}
         <span>{isSubmitting ? "Sending..." : "Send Message"}</span>
       </button>
     </form>

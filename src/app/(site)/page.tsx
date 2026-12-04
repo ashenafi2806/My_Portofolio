@@ -1,6 +1,13 @@
-import { ArrowRight, Download, Lock } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 import Link from "next/link";
-import { Reveal, StaggerGrid, StaggerItem } from "@/components/motion/reveal";
+import { ViewTransition } from "react";
+import {
+  HeroEntrance,
+  HeroEntranceItem,
+  Reveal,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/motion/reveal";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { ArchitectureFlow } from "@/components/sections/architecture-flow";
 import { HeroSystemPanel } from "@/components/sections/hero-system-panel";
@@ -27,80 +34,73 @@ export default async function HomePage() {
   const secondaryFeatured = featured.slice(1, 3);
 
   return (
-    <div className="space-y-16 sm:space-y-20">
-      {/* HERO WITH DOT-GRID & INTERACTIVE SYSTEM PANEL */}
-      <Reveal y={14}>
-        <section className="relative overflow-hidden rounded-2xl border border-line bg-card p-6 sm:p-10">
-          <div
-            aria-hidden="true"
-            className="bg-dot-grid pointer-events-none absolute inset-0 opacity-45"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald/15 blur-3xl"
-          />
+    <ViewTransition
+      enter={{
+        "nav-forward": "nav-fade",
+        "nav-back": "nav-fade",
+        default: "none",
+      }}
+      exit={{
+        "nav-forward": "nav-fade",
+        "nav-back": "nav-fade",
+        default: "none",
+      }}
+      default="none"
+    >
+      <div className="space-y-16 sm:space-y-24">
+        {/* HERO: Staggered entrance finished in under 1 second */}
+        <section className="pt-2 sm:pt-4">
+          <HeroEntrance className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+            <div className="min-w-0 space-y-6 lg:col-span-7">
+              <HeroEntranceItem>
+                <Badge variant="status">
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald" />
+                  </span>
+                  {profile.availabilityLabel ||
+                    "Available for Full-Time SWE Roles"}
+                </Badge>
+              </HeroEntranceItem>
 
-          <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
-              <Badge variant="status">
-                <span className="relative flex h-2 w-2" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald" />
-                </span>
-                {profile.availabilityLabel ||
-                  "Available for Full-Time SWE Roles"}
-              </Badge>
-
-              <div className="space-y-3">
+              <HeroEntranceItem className="space-y-4">
                 <p className="font-mono text-xs uppercase tracking-wider text-muted">
                   {profile.roleEyebrow}
                 </p>
-                <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-5xl sm:leading-[1.1]">
+                <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-5xl sm:leading-[1.08]">
                   {profile.headline}
                 </h1>
                 {profile.subheadline && (
-                  <p className="text-base leading-relaxed text-muted">
+                  <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
                     {profile.subheadline}
                   </p>
                 )}
-              </div>
+              </HeroEntranceItem>
 
-              <div className="flex flex-wrap gap-2">
-                <Badge>700+ DSA Problems</Badge>
-                <Badge>A2SV Google-Backed Fellow</Badge>
-                <Badge>Production ERP &amp; Mobile</Badge>
-              </div>
-
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
+              <HeroEntranceItem className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
                   href="/projects"
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald px-5 py-3 text-xs font-semibold text-on-emerald transition hover:bg-emerald-hover active:scale-[0.98]"
+                  transitionTypes={["nav-forward"]}
+                  className="focus-ring inline-flex items-center justify-center gap-2 rounded-lg bg-emerald px-5 py-3 text-sm font-semibold text-on-emerald transition hover:bg-emerald-hover"
                 >
                   <span>View Featured Work</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  href={profile.cvUrl || "/about#cv"}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-subtle px-5 py-3 text-xs font-medium text-ink transition hover:border-emerald active:scale-[0.98]"
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>Download CV (PDF)</span>
-                </Link>
-                <Link
                   href="/contact"
-                  className="inline-flex items-center justify-center rounded-lg border border-line bg-card px-5 py-3 text-xs font-medium text-muted transition hover:border-emerald hover:text-ink active:scale-[0.98]"
+                  transitionTypes={["nav-forward"]}
+                  className="focus-ring inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-ink transition hover:text-emerald"
                 >
-                  Get in Touch
+                  <span>Get in Touch</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-              </div>
+              </HeroEntranceItem>
             </div>
 
-            <div className="lg:col-span-5">
+            <HeroEntranceItem className="min-w-0 lg:col-span-5">
               <HeroSystemPanel />
-            </div>
-          </div>
+            </HeroEntranceItem>
+          </HeroEntrance>
         </section>
-      </Reveal>
 
       {/* FEATURED CASE STUDIES */}
       <section className="space-y-6">
@@ -116,24 +116,25 @@ export default async function HomePage() {
             </div>
             <Link
               href="/projects"
-              className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-emerald hover:underline"
+              className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-medium text-emerald hover:underline"
             >
               <span>View all {projects.length} projects</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </Reveal>
 
         {/* Flagship Bento Card */}
         {flagship && (
-          <Reveal delay={0.05}>
+          <Reveal>
             <SpotlightCard>
               <Link
                 href={`/projects/${flagship.slug}`}
-                className="group block p-6 sm:p-8"
+                transitionTypes={["nav-forward"]}
+                className="focus-ring group block rounded-2xl p-6 sm:p-8"
               >
                 <div className="grid items-center gap-8 lg:grid-cols-12">
-                  <div className="order-2 space-y-4 lg:order-1 lg:col-span-6">
+                  <div className="order-2 min-w-0 space-y-4 lg:order-1 lg:col-span-6">
                     <div className="flex flex-wrap items-center gap-2">
                       {flagship.badge && <Badge>{flagship.badge}</Badge>}
                       {flagship.isPrivateRepo && (
@@ -143,9 +144,15 @@ export default async function HomePage() {
                         </Badge>
                       )}
                     </div>
-                    <h3 className="text-2xl font-bold tracking-tight text-ink transition group-hover:text-emerald">
-                      {flagship.title}
-                    </h3>
+                    <ViewTransition
+                      name={`project-title-${flagship.slug}`}
+                      share="morph"
+                      default="none"
+                    >
+                      <h3 className="text-2xl font-bold tracking-tight text-ink transition group-hover:text-emerald">
+                        {flagship.title}
+                      </h3>
+                    </ViewTransition>
                     <p className="text-sm leading-relaxed text-muted">
                       {flagship.summary}
                     </p>
@@ -154,37 +161,43 @@ export default async function HomePage() {
                         <Badge key={tech}>{tech}</Badge>
                       ))}
                     </div>
-                    <div className="inline-flex items-center gap-1.5 pt-1 font-mono text-xs font-medium text-emerald">
+                    <div className="inline-flex items-center gap-1.5 pt-1 text-sm font-medium text-emerald">
                       <span>Read Case Study</span>
                       <ArrowRight
-                        className="h-3.5 w-3.5 transition group-hover:translate-x-1"
+                        className="h-4 w-4 transition group-hover:translate-x-1"
                         aria-hidden="true"
                       />
                     </div>
                   </div>
 
-                  <div className="order-1 space-y-3 lg:order-2 lg:col-span-6">
-                    <ArchitectureFlow
-                      compact
-                      steps={flagship.architectureSteps || []}
-                      note={flagship.architectureNote}
-                    />
-                    <div className="grid grid-cols-3 gap-2">
-                      {(flagship.modules || []).slice(0, 3).map((mod) => (
-                        <div
-                          key={mod}
-                          className="rounded-lg border border-line bg-subtle p-3 transition group-hover:border-emerald/40"
-                        >
-                          <div className="font-mono text-xs font-semibold text-ink">
-                            {mod}
+                  <ViewTransition
+                    name={`project-cover-${flagship.slug}`}
+                    share="morph"
+                    default="none"
+                  >
+                    <div className="order-1 min-w-0 space-y-3 lg:order-2 lg:col-span-6">
+                      <ArchitectureFlow
+                        compact
+                        steps={flagship.architectureSteps || []}
+                        note={flagship.architectureNote}
+                      />
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        {(flagship.modules || []).slice(0, 3).map((mod) => (
+                          <div
+                            key={mod}
+                            className="rounded-lg border border-line bg-subtle p-3 transition group-hover:border-emerald/40"
+                          >
+                            <div className="font-mono text-xs font-semibold text-ink">
+                              {mod}
+                            </div>
+                            <div className="mt-1 font-mono text-xs text-muted">
+                              Core Module
+                            </div>
                           </div>
-                          <div className="mt-0.5 text-xs text-muted">
-                            Core Module
-                          </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  </ViewTransition>
                 </div>
               </Link>
             </SpotlightCard>
@@ -210,24 +223,24 @@ export default async function HomePage() {
             Core Technical Stack
           </h2>
         </Reveal>
-        <StaggerGrid className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StaggerGrid className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {skills.map((group) => (
             <StaggerItem key={group.group}>
-              <SpotlightCard lift={false} className="h-full p-5">
+              <div className="card-surface h-full rounded-2xl border border-line bg-card p-6">
                 <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
                   {group.group}
                 </h3>
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="mt-4 flex flex-wrap gap-2">
                   {group.items.map((item) => (
                     <span
                       key={item}
-                      className="rounded-md border border-line bg-subtle px-2 py-1 font-mono text-xs text-muted transition hover:border-emerald/50 hover:text-ink"
+                      className="rounded-md border border-line bg-subtle px-2.5 py-1 font-mono text-xs text-muted"
                     >
                       {item}
                     </span>
                   ))}
                 </div>
-              </SpotlightCard>
+              </div>
             </StaggerItem>
           ))}
         </StaggerGrid>
@@ -236,7 +249,7 @@ export default async function HomePage() {
       {/* EXPERIENCE SNAPSHOT + CTA SPLIT */}
       <Reveal>
         <section className="grid gap-6 lg:grid-cols-12">
-          <SpotlightCard lift={false} className="p-6 lg:col-span-7">
+          <div className="card-surface rounded-2xl border border-line bg-card p-6 sm:p-8 lg:col-span-7">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-lg font-bold text-ink">
@@ -244,16 +257,16 @@ export default async function HomePage() {
                 </h2>
                 <Link
                   href="/about"
-                  className="font-mono text-xs font-medium text-emerald hover:underline"
+                  className="focus-ring rounded text-sm font-medium text-emerald hover:underline"
                 >
                   Full timeline →
                 </Link>
               </div>
-              <div className="space-y-3">
+              <div className="divide-y divide-line rounded-xl border border-line bg-subtle">
                 {experiences.map((exp) => (
                   <div
                     key={`${exp.company}-${exp.period}`}
-                    className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-subtle p-4 transition hover:border-emerald/40 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center"
                   >
                     <div>
                       <div className="text-sm font-semibold text-ink">
@@ -268,9 +281,9 @@ export default async function HomePage() {
                 ))}
               </div>
             </div>
-          </SpotlightCard>
+          </div>
 
-          <SpotlightCard lift={false} className="p-6 lg:col-span-5">
+          <div className="card-surface rounded-2xl border border-line bg-card p-6 sm:p-8 lg:col-span-5">
             <div className="flex h-full flex-col justify-between gap-6">
               <div className="space-y-2">
                 <h2 className="text-lg font-bold text-ink">
@@ -281,19 +294,20 @@ export default async function HomePage() {
                   remote). Fast response via email or the contact form.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href="/contact"
-                  className="inline-flex items-center justify-center rounded-lg bg-emerald px-4 py-2.5 text-xs font-semibold text-on-emerald transition hover:bg-emerald-hover active:scale-[0.98]"
+                  className="focus-ring inline-flex items-center justify-center rounded-lg border border-emerald/40 bg-emerald-tint px-4 py-2.5 text-sm font-semibold text-emerald transition hover:border-emerald hover:bg-emerald hover:text-on-emerald"
                 >
                   Send a Message
                 </Link>
                 <CopyEmailButton email={profile.email} />
               </div>
             </div>
-          </SpotlightCard>
+          </div>
         </section>
       </Reveal>
-    </div>
+      </div>
+    </ViewTransition>
   );
 }
