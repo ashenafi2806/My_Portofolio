@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #fafafa;
+  --bg-card: #ffffff;
+  --bg-subtle: #f4f4f5;
+  --border-default: #e4e4e7;
+  --text-primary: #09090b;
+  --text-muted: #52525b;
+  --accent-emerald: #059669;
+  --accent-emerald-hover: #047857;
+  --accent-tint: rgba(16, 185, 129, 0.1);
+  --text-on-accent: #ffffff;
+}
+
+.dark {
+  --bg-canvas: #09090b;
+  --bg-card: #111114;
+  --bg-subtle: #18181b;
+  --border-default: #27272a;
+  --text-primary: #fafafa;
+  --text-muted: #a1a1aa;
+  --accent-emerald: #10b981;
+  --accent-emerald-hover: #34d399;
+  --accent-tint: rgba(16, 185, 129, 0.14);
+  --text-on-accent: #052e16;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-card: var(--bg-card);
+  --color-subtle: var(--bg-subtle);
+  --color-line: var(--border-default);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-emerald: var(--accent-emerald);
+  --color-emerald-hover: var(--accent-emerald-hover);
+  --color-emerald-tint: var(--accent-tint);
+  --color-on-emerald: var(--text-on-accent);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
