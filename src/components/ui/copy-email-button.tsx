@@ -39,7 +39,7 @@ export function CopyEmailButton({
       type="button"
       onClick={handleCopy}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 py-2.5 font-mono text-xs font-medium text-ink transition hover:border-emerald",
+        "focus-ring inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 py-2.5 text-sm font-medium text-ink transition hover:border-emerald",
         className
       )}
     >

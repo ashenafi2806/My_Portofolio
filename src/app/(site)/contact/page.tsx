@@ -1,7 +1,6 @@
 import { Clock, ExternalLink, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { Reveal } from "@/components/motion/reveal";
-import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { ContactForm } from "@/components/sections/contact-form";
 import { CopyEmailButton } from "@/components/ui/copy-email-button";
 import { getProfile } from "@/lib/cms/data";
@@ -18,7 +17,7 @@ export default async function ContactPage() {
   return (
     <div className="grid items-start gap-8 lg:grid-cols-12">
       <Reveal y={12} className="space-y-4 lg:col-span-5">
-        <SpotlightCard lift={false} className="p-6 sm:p-8">
+        <div className="card-surface rounded-2xl border border-line bg-card p-6 sm:p-8">
           <div className="space-y-4">
           <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
             Contact
@@ -35,10 +34,10 @@ export default async function ContactPage() {
             <CopyEmailButton
               email={profile.email}
               label={profile.email}
-              className="w-full justify-between bg-subtle px-4 py-3"
+              className="w-full justify-between bg-subtle px-4 py-3 text-xs sm:text-sm"
             />
 
-            <div className="flex items-center justify-between rounded-lg border border-line bg-subtle px-4 py-3 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-subtle px-4 py-3 text-xs">
               <span className="inline-flex items-center gap-1.5 text-muted">
                 <MapPin className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
                 <span>Location</span>
@@ -46,7 +45,7 @@ export default async function ContactPage() {
               <span className="font-mono text-ink">{profile.location}</span>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-line bg-subtle px-4 py-3 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-subtle px-4 py-3 text-xs">
               <span className="inline-flex items-center gap-1.5 text-muted">
                 <Clock className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
                 <span>Timezone</span>
@@ -55,28 +54,28 @@ export default async function ContactPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 pt-2 font-mono text-xs">
+          <div className="grid grid-cols-2 gap-3 pt-2 text-sm font-medium">
             <a
               href={profile.githubUrl || "https://github.com"}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-subtle py-2.5 text-ink transition hover:border-emerald"
+              className="focus-ring inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-subtle py-2.5 text-ink transition hover:border-emerald"
             >
               <span>GitHub</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
             <a
               href={profile.linkedinUrl || "https://linkedin.com"}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-subtle py-2.5 text-ink transition hover:border-emerald"
+              className="focus-ring inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-subtle py-2.5 text-ink transition hover:border-emerald"
             >
               <span>LinkedIn</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
           </div>
-        </SpotlightCard>
+        </div>
       </Reveal>
 
       <Reveal delay={0.06} className="lg:col-span-7">

@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { motion } from "motion/react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -28,38 +27,33 @@ export function ArchitectureFlow({
           : "space-y-3 rounded-xl border border-line bg-subtle p-5"
       }
     >
-      <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-xs">
+      <div className="flex flex-col items-center justify-center gap-2 font-mono text-xs sm:flex-row sm:flex-wrap">
         {steps.map((step, index) => {
           const highlighted = activeIndex === index;
           return (
-            <div key={step} className="flex items-center gap-2">
-              <motion.span
+            <div
+              key={step}
+              className="flex flex-col items-center gap-2 sm:flex-row"
+            >
+              <span
                 onMouseEnter={() => setActiveIndex(index)}
                 onMouseLeave={() => setActiveIndex(null)}
-                whileHover={{ scale: 1.03, y: -1 }}
-                transition={{ type: "spring", stiffness: 380, damping: 26 }}
                 className={cn(
-                  "rounded-lg border px-3 py-2 transition",
+                  "rounded-lg border px-3 py-2 text-center transition",
                   highlighted
-                    ? "border-emerald bg-emerald-tint text-ink shadow-xs"
+                    ? "border-emerald bg-emerald-tint text-ink"
                     : "border-line bg-card text-ink"
                 )}
               >
                 {step}
-              </motion.span>
+              </span>
               {index < steps.length - 1 && (
-                <motion.span
-                  animate={{ x: [0, 3, 0], opacity: [0.55, 1, 0.55] }}
-                  transition={{
-                    duration: 1.8,
-                    repeat: Infinity,
-                    delay: index * 0.35,
-                    ease: "easeInOut",
-                  }}
-                  className="inline-flex shrink-0 text-emerald"
-                >
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </motion.span>
+                <span className="inline-flex shrink-0 text-emerald">
+                  <ArrowRight
+                    className="h-3.5 w-3.5 rotate-90 sm:rotate-0"
+                    aria-hidden="true"
+                  />
+                </span>
               )}
             </div>
           );
