@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Reveal } from "@/components/motion/reveal";
 import { ProjectsBrowser } from "@/components/sections/projects-browser";
 import { getProjects } from "@/lib/cms/data";
 
@@ -13,18 +14,20 @@ export default async function ProjectsPage() {
 
   return (
     <div className="space-y-10">
-      <div className="max-w-2xl space-y-3">
-        <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
-          Projects Archive
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-          All Systems &amp; Applications
-        </h1>
-        <p className="text-base leading-relaxed text-muted">
-          Filter across role-based ERPs, real-time backends, Flutter mobile
-          apps, and AI-powered web products.
-        </p>
-      </div>
+      <Reveal y={12}>
+        <div className="max-w-2xl space-y-3">
+          <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
+            Projects Archive
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            All Systems &amp; Applications
+          </h1>
+          <p className="text-base leading-relaxed text-muted">
+            Filter across role-based ERPs, real-time backends, Flutter mobile
+            apps, and AI-powered web products.
+          </p>
+        </div>
+      </Reveal>
 
       <ProjectsBrowser projects={projects} />
     </div>

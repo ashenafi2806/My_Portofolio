@@ -1,5 +1,7 @@
 import { Clock, ExternalLink, MapPin } from "lucide-react";
 import type { Metadata } from "next";
+import { Reveal } from "@/components/motion/reveal";
+import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { ContactForm } from "@/components/sections/contact-form";
 import { CopyEmailButton } from "@/components/ui/copy-email-button";
 import { getProfile } from "@/lib/cms/data";
@@ -15,8 +17,9 @@ export default async function ContactPage() {
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-12">
-      <div className="space-y-4 lg:col-span-5">
-        <div className="space-y-4 rounded-2xl border border-line bg-card p-6 sm:p-8">
+      <Reveal y={12} className="space-y-4 lg:col-span-5">
+        <SpotlightCard lift={false} className="p-6 sm:p-8">
+          <div className="space-y-4">
           <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
             Contact
           </p>
@@ -72,12 +75,13 @@ export default async function ContactPage() {
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           </div>
-        </div>
-      </div>
+          </div>
+        </SpotlightCard>
+      </Reveal>
 
-      <div className="lg:col-span-7">
+      <Reveal delay={0.06} className="lg:col-span-7">
         <ContactForm />
-      </div>
+      </Reveal>
     </div>
   );
 }

@@ -52,3 +52,34 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
 }
+
+.bg-dot-grid {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--border-default) 65%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+}
+
+.spotlight-surface {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 250ms ease;
+  background: radial-gradient(
+    420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    color-mix(in srgb, var(--accent-emerald) 14%, transparent),
+    transparent 70%
+  );
+}
+
+.spotlight-surface:hover::before {
+  opacity: 1;
+}

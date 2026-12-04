@@ -2,6 +2,9 @@ import { Download, ExternalLink, FileText, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { AnimatedCounter } from "@/components/motion/animated-counter";
+import { Reveal, StaggerGrid, StaggerItem } from "@/components/motion/reveal";
+import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { CopyEmailButton } from "@/components/ui/copy-email-button";
 import {
   getCertificates,
@@ -116,136 +119,156 @@ export default async function AboutPage() {
 
       {/* Main Content */}
       <div className="space-y-8 lg:order-1 lg:col-span-8">
-        <section className="space-y-3 rounded-2xl border border-line bg-card p-6 sm:p-8">
-          <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
-            About Me
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {profile.aboutTitle}
-          </h1>
-          <p className="text-sm leading-relaxed text-muted sm:text-base">
-            {profile.aboutBio}
-          </p>
-        </section>
+        <Reveal y={12}>
+          <section className="space-y-3 rounded-2xl border border-line bg-card p-6 sm:p-8">
+            <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
+              About Me
+            </p>
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {profile.aboutTitle}
+            </h1>
+            <p className="text-sm leading-relaxed text-muted sm:text-base">
+              {profile.aboutBio}
+            </p>
+          </section>
+        </Reveal>
 
         {/* 700+ DSA Highlight */}
-        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-card p-6 sm:flex-row sm:items-center">
-          <div className="space-y-1">
-            <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
-              Problem Solving &amp; Algorithms
-            </p>
-            <h2 className="text-xl font-bold text-ink">
-              700+ Algorithmic Problems Solved
-            </h2>
-            <p className="text-xs leading-relaxed text-muted">
-              Consistent competitive programming practice on LeetCode &amp;
-              Codeforces alongside Google-backed A2SV training.
-            </p>
-          </div>
-          <div className="flex shrink-0 gap-2 font-mono text-xs">
-            <a
-              href={profile.leetcodeUrl || "https://leetcode.com"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-3 py-2 text-ink transition hover:border-emerald"
-            >
-              <span>LeetCode</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-            <a
-              href={profile.codeforcesUrl || "https://codeforces.com"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-3 py-2 text-ink transition hover:border-emerald"
-            >
-              <span>Codeforces</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          </div>
-        </section>
+        <Reveal delay={0.05}>
+          <SpotlightCard lift={false} className="p-6">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="space-y-1">
+                <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
+                  Problem Solving &amp; Algorithms
+                </p>
+                <h2 className="text-xl font-bold text-ink">
+                  <AnimatedCounter to={700} suffix="+" /> Algorithmic Problems
+                  Solved
+                </h2>
+                <p className="text-xs leading-relaxed text-muted">
+                  Consistent competitive programming practice on LeetCode &amp;
+                  Codeforces alongside Google-backed A2SV training.
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-2 font-mono text-xs">
+                <a
+                  href={profile.leetcodeUrl || "https://leetcode.com"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-3 py-2 text-ink transition hover:border-emerald"
+                >
+                  <span>LeetCode</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+                <a
+                  href={profile.codeforcesUrl || "https://codeforces.com"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-3 py-2 text-ink transition hover:border-emerald"
+                >
+                  <span>Codeforces</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </SpotlightCard>
+        </Reveal>
 
         {/* Experience Timeline */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-ink">Experience</h2>
-          <div className="space-y-4 border-l-2 border-line pl-5">
+          <Reveal>
+            <h2 className="text-xl font-bold text-ink">Experience</h2>
+          </Reveal>
+          <StaggerGrid className="space-y-4 border-l-2 border-line pl-5">
             {experiences.map((exp) => (
-              <div
-                key={`${exp.company}-${exp.period}`}
-                className="space-y-2 rounded-xl border border-line bg-card p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold text-ink">
-                    {exp.role} · {exp.company}
-                  </h3>
-                  <span className="font-mono text-xs text-muted">
-                    {exp.period}
-                  </span>
-                </div>
-                <ul className="list-disc space-y-1 pl-4 text-sm text-muted">
-                  {exp.highlights.map((bullet) => (
-                    <li key={bullet}>{bullet}</li>
-                  ))}
-                </ul>
-              </div>
+              <StaggerItem key={`${exp.company}-${exp.period}`}>
+                <SpotlightCard lift={false} className="p-5">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-base font-semibold text-ink">
+                        {exp.role} · {exp.company}
+                      </h3>
+                      <span className="font-mono text-xs text-muted">
+                        {exp.period}
+                      </span>
+                    </div>
+                    <ul className="list-disc space-y-1 pl-4 text-sm text-muted">
+                      {exp.highlights.map((bullet) => (
+                        <li key={bullet}>{bullet}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </SpotlightCard>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </section>
 
         {/* Education */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-ink">Education &amp; Training</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <Reveal>
+            <h2 className="text-xl font-bold text-ink">
+              Education &amp; Training
+            </h2>
+          </Reveal>
+          <StaggerGrid className="grid gap-4 sm:grid-cols-2">
             {education.map((edu) => (
-              <div
-                key={edu.institution}
-                className="space-y-2 rounded-xl border border-line bg-card p-5"
-              >
-                <h3 className="text-base font-semibold text-ink">
-                  {edu.program}
-                </h3>
-                <p className="font-mono text-xs text-emerald">
-                  {edu.institution}
-                  {edu.period ? ` · ${edu.period}` : ""}
-                </p>
-                {edu.description && (
-                  <p className="text-xs leading-relaxed text-muted">
-                    {edu.description}
-                  </p>
-                )}
-              </div>
+              <StaggerItem key={edu.institution}>
+                <SpotlightCard lift={false} className="h-full p-5">
+                  <div className="space-y-2">
+                    <h3 className="text-base font-semibold text-ink">
+                      {edu.program}
+                    </h3>
+                    <p className="font-mono text-xs text-emerald">
+                      {edu.institution}
+                      {edu.period ? ` · ${edu.period}` : ""}
+                    </p>
+                    {edu.description && (
+                      <p className="text-xs leading-relaxed text-muted">
+                        {edu.description}
+                      </p>
+                    )}
+                  </div>
+                </SpotlightCard>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </section>
 
         {/* Certificates */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-ink">Certificates</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <Reveal>
+            <h2 className="text-xl font-bold text-ink">Certificates</h2>
+          </Reveal>
+          <StaggerGrid className="grid gap-4 sm:grid-cols-3">
             {certificates.map((cert) => (
-              <div
-                key={cert.title}
-                className="space-y-1.5 rounded-xl border border-line bg-card p-4"
-              >
-                <h3 className="text-sm font-semibold text-ink">{cert.title}</h3>
-                {cert.issuer && (
-                  <p className="font-mono text-xs text-emerald">
-                    {cert.issuer}
-                  </p>
-                )}
-                {cert.description && (
-                  <p className="text-xs leading-relaxed text-muted">
-                    {cert.description}
-                  </p>
-                )}
-              </div>
+              <StaggerItem key={cert.title}>
+                <SpotlightCard lift={false} className="h-full p-4">
+                  <div className="space-y-1.5">
+                    <h3 className="text-sm font-semibold text-ink">
+                      {cert.title}
+                    </h3>
+                    {cert.issuer && (
+                      <p className="font-mono text-xs text-emerald">
+                        {cert.issuer}
+                      </p>
+                    )}
+                    {cert.description && (
+                      <p className="text-xs leading-relaxed text-muted">
+                        {cert.description}
+                      </p>
+                    )}
+                  </div>
+                </SpotlightCard>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </section>
 
         <div className="flex justify-end pt-2">
           <Link
             href="/contact"
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald px-5 py-2.5 text-xs font-semibold text-on-emerald transition hover:bg-emerald-hover"
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald px-5 py-2.5 text-xs font-semibold text-on-emerald transition hover:bg-emerald-hover active:scale-[0.98]"
           >
             Get in Touch →
           </Link>
