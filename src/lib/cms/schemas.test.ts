@@ -53,13 +53,35 @@ describe("CMS Seed & Validation Schemas", () => {
     expect(invalidEmail.success).toBe(false);
   });
 
-  it("validates chat payloads, enforces 500-char max only on long input, and rejects non-user trailing turns", () => {
+  it("validates chat payloads, allows long prior assistant replies, and checks 500-char limit only on newest user turn", () => {
     const valid = chatRequestSchema.safeParse({
       messages: [
         { role: "user", content: "What ERP projects did Ashenafi build?" },
       ],
     });
     expect(valid.success).toBe(true);
+
+    // Regression case: long prior assistant reply (>500 chars) followed by short question
+    const longHistoryShortFollowUp = chatRequestSchema.safeParse({
+      messages: [
+        { role: "user", content: "Why should I hire him?" },
+        {
+          role: "assistant",
+          content:
+            "Ashenafi built multiple enterprise ERP and AI applications. ".repeat(14),
+        },
+        { role: "user", content: "where does he learn?" },
+      ],
+    });
+    expect(longHistoryShortFollowUp.success).toBe(true);
+
+    // 10+ turns (e.g. 12 messages) accepted cleanly
+    const twelveMessages = Array.from({ length: 11 }, (_, idx) => ({
+      role: (idx % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
+      content: idx % 2 === 1 ? "Long assistant summary ".repeat(30) : `Turn ${idx}`,
+    }));
+    twelveMessages.push({ role: "user", content: "where does he learn?" });
+    expect(chatRequestSchema.safeParse({ messages: twelveMessages }).success).toBe(true);
 
     const exact500 = chatRequestSchema.safeParse({
       messages: [{ role: "user", content: "a".repeat(500) }],
@@ -70,6 +92,11 @@ describe("CMS Seed & Validation Schemas", () => {
       messages: [{ role: "user", content: "a".repeat(501) }],
     });
     expect(over500.success).toBe(false);
+    if (!over500.success) {
+      expect(over500.error.issues[0]?.message).toBe(
+        "Questions are limited to 500 characters."
+      );
+    }
 
     const trailingAssistant = chatRequestSchema.safeParse({
       messages: [{ role: "assistant", content: "Hello" }],

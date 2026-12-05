@@ -15,7 +15,13 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
-import type { ChatAction, ChatMessage, ChatResponse } from "@/lib/cms/schemas";
+import {
+  MAX_CHAT_HISTORY_MESSAGES,
+  MAX_CHAT_MESSAGE_LENGTH,
+  type ChatAction,
+  type ChatMessage,
+  type ChatResponse,
+} from "@/lib/cms/schemas";
 import { cn } from "@/lib/utils";
 
 interface UiMessage extends ChatMessage {
@@ -30,7 +36,7 @@ const INITIAL_MESSAGE: UiMessage = {
     "Hi — ask me anything about Ashenafi's ERP systems, Flutter mobile work, Next.js projects, experience, or availability.",
 };
 
-const MAX_CHARS = 500;
+const MAX_CHARS = MAX_CHAT_MESSAGE_LENGTH;
 
 function renderMessageContent(content: string) {
   const linkRegex = /\[([^\]]+)\]\(([^)\s]+)\)/g;
@@ -156,10 +162,10 @@ export function PortfolioChatbot({ email }: { email: string }) {
     setInput("");
     setLoading(true);
 
-    // Send only the real turns (excluding static welcome greeting) up to 10 items
+    // Send only the recent turns (excluding static welcome greeting)
     const apiMessages: ChatMessage[] = nextHistory
       .filter((m) => m.id !== "welcome")
-      .slice(-10)
+      .slice(-MAX_CHAT_HISTORY_MESSAGES)
       .map(({ role, content }) => ({ role, content }));
 
     try {

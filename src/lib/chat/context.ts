@@ -211,7 +211,7 @@ export function isPureGreeting(text: string): boolean {
 function hasPortfolioOrPersonCue(question: string): boolean {
   const q = question.toLowerCase();
   if (
-    /\b(ashenafi|he|his|him|you|your|portfolio|cv|resume|project|projects|erp|flutter|next\.?js|nest\.?js|typescript|react|node\.?js|prisma|mysql|redis|stack|skill|skills|tech|experience|redfox|a2sv|aau|university|addis|education|certificate|dsa|leetcode|codeforces|alferid|social spark|medical|hire|hiring|recruit|interview|available|availability|contact|email|linkedin|phone|whatsapp|github|salary|notice|relocate|gpa|first|1st|second|2nd|third|3rd|last)\b/.test(
+    /\b(ashenafi|he|his|him|you|your|portfolio|cv|resume|project|projects|erp|flutter|next\.?js|nest\.?js|typescript|react|node\.?js|prisma|mysql|redis|stack|skill|skills|tech|experience|redfox|a2sv|aau|university|addis|education|learn|study|studied|school|college|academy|graduate|graduated|certificate|dsa|leetcode|codeforces|alferid|social spark|medical|hire|hiring|recruit|interview|available|availability|contact|email|linkedin|phone|whatsapp|github|salary|notice|relocate|gpa|first|1st|second|2nd|third|3rd|last)\b/.test(
       q
     )
   ) {
@@ -306,7 +306,7 @@ function allowsContactDetails(
   }
 
   // Unlisted employer? Rule 2 says 1 sentence + actual experience (no extra contact unless asked)
-  if (detectUnlistedEmployer(question, knowledge.experiences)) {
+  if (detectUnlistedEmployer(question, knowledge.experiences, knowledge.skills)) {
     return false;
   }
 
@@ -673,16 +673,21 @@ function matchProjectsByQuery(query: string, projects: Project[]): Project[] {
 
 function detectUnlistedEmployer(
   question: string,
-  experiences: Experience[]
+  experiences: Experience[],
+  skills: SkillGroup[]
 ): string | null {
   const match = question.match(
-    /\b(?:work(?:ed|ing)?\s+(?:at|for)|experience\s+(?:at|with)|employed\s+(?:at|by)|intern(?:ed|ship)?\s+at)\s+([a-z0-9&.'\-\s]{2,40}?)(?=[?!.,]|$|\s+(?:before|or|and|as|in|on)\b)/i
+    /\b(?:work(?:ed|ing)?\s+(?:at|for)|experience\s+at|employed\s+(?:at|by)|intern(?:ed|ship)?\s+at)\s+([a-z0-9&.'\-\s]{2,40}?)(?=[?!.,]|$|\s+(?:before|or|and|as|in|on)\b)/i
   );
   if (!match?.[1]) return null;
   const candidate = match[1].trim();
   const normalized = candidate.toLowerCase();
 
+  const knownTech = skills.some((g) =>
+    g.items.some((item) => item.toLowerCase() === normalized)
+  );
   if (
+    knownTech ||
     /^(?:a|an|the|any|some|that|this)\s/.test(normalized) ||
     /^(?:startup|company|companies|erp|backend|frontend|mobile|web)$/.test(
       normalized
@@ -747,7 +752,11 @@ export function buildFallbackReply(
   }
 
   // 4. Unlisted employer check -> single sentence naming actual experience, no Google-A2SV mention, no contact links
-  const unlistedEmployer = detectUnlistedEmployer(latestQuestion, experiences);
+  const unlistedEmployer = detectUnlistedEmployer(
+    latestQuestion,
+    experiences,
+    skills
+  );
   if (unlistedEmployer) {
     const actualExp = experiences
       .slice(0, 2)
@@ -796,7 +805,7 @@ export function buildFallbackReply(
 
   // 6. "Why hire him?" -> 3 concise bullets + closing contact line in its own separate paragraph
   if (
-    /\b(why hire|why should we hire|why ashenafi|why him|strengths|stand out|strong candidate)\b/.test(
+    /\b(?:why\s+(?:should\s+(?:we|i|you)\s+)?hire|why\s+ashenafi|why\s+him|strengths|stand\s+out|strong\s+candidate)\b/.test(
       q
     )
   ) {
@@ -940,7 +949,7 @@ export function buildFallbackReply(
 
   // 12. Experience / Education / DSA -> no Google/A2SV mention, no unrequested contact text/links
   if (
-    /\b(experience|work history|redfox|a2sv|education|university|aau|degree|dsa|leetcode|codeforces|certificate|background)\b/.test(
+    /\b(experience|work history|redfox|a2sv|education|university|aau|degree|learn|study|studied|school|college|academy|graduate|graduated|dsa|leetcode|codeforces|certificate|background)\b/.test(
       q
     )
   ) {
@@ -948,12 +957,16 @@ export function buildFallbackReply(
       .slice(0, 2)
       .map((e) => `${e.role} at ${e.company} (${e.period})`)
       .join("; ");
-    const eduSummary = education[0]
-      ? `${education[0].program} at ${education[0].institution} (${education[0].period || "AAU"})`
-      : "B.Sc. Computer Science at Addis Ababa University";
+    const eduSummary = education
+      .slice(0, 2)
+      .map((ed) => `${ed.program} at ${ed.institution}${ed.period ? ` (${ed.period})` : ""}`)
+      .join("; ");
+    const isEducationQuery = /\b(education|university|aau|degree|learn|study|studied|school|college|academy|graduate|graduated)\b/.test(q);
     return {
       reply: sanitizeReplyText(
-        `Experience: ${expSummary}. Education: ${eduSummary}, A2SV training, and 700+ solved problems on LeetCode and Codeforces.`
+        isEducationQuery
+          ? `Education: ${eduSummary}. Also solved 700+ problems on LeetCode and Codeforces.`
+          : `Experience: ${expSummary}. Education: ${eduSummary}, plus 700+ solved problems on LeetCode and Codeforces.`
       ),
       actions: [{ label: "About & Experience", href: "/about", kind: "route" }],
     };

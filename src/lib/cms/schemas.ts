@@ -118,13 +118,16 @@ export const contactFormSchema = z.object({
 
 export type ContactFormValues = z.infer<typeof contactFormSchema>;
 
+export const MAX_CHAT_MESSAGE_LENGTH = 500;
+export const MAX_CHAT_HISTORY_MESSAGES = 10;
+
 export const chatMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: z
     .string()
     .trim()
     .min(1, "Please enter a question.")
-    .max(500, "Questions are limited to 500 characters."),
+    .max(4000, "History message exceeds maximum allowed size."),
 });
 
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
@@ -133,11 +136,24 @@ export const chatRequestSchema = z.object({
   messages: z
     .array(chatMessageSchema)
     .min(1, "At least one message is required.")
-    .max(10, "Conversation history limit reached.")
-    .refine(
-      (msgs) => msgs[msgs.length - 1]?.role === "user",
-      "The latest message must come from the visitor."
-    ),
+    .max(30, "Conversation history limit reached.")
+    .superRefine((msgs, ctx) => {
+      const latest = msgs[msgs.length - 1];
+      if (!latest || latest.role !== "user") {
+        ctx.addIssue({
+          code: "custom",
+          message: "The latest message must come from the visitor.",
+        });
+        return;
+      }
+      if (latest.content.length > MAX_CHAT_MESSAGE_LENGTH) {
+        ctx.addIssue({
+          code: "custom",
+          path: [msgs.length - 1, "content"],
+          message: "Questions are limited to 500 characters.",
+        });
+      }
+    }),
 });
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;

@@ -15,7 +15,11 @@ import {
   getProjects,
   getSkills,
 } from "@/lib/cms/data";
-import { chatRequestSchema, type ChatMessage } from "@/lib/cms/schemas";
+import {
+  chatRequestSchema,
+  MAX_CHAT_HISTORY_MESSAGES,
+  type ChatMessage,
+} from "@/lib/cms/schemas";
 
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -152,18 +156,19 @@ export async function POST(req: Request) {
     certificates,
   };
 
+  const recentMessages = parsed.data.messages.slice(-MAX_CHAT_HISTORY_MESSAGES);
   const latestQuestion =
-    parsed.data.messages[parsed.data.messages.length - 1]?.content ?? "";
+    recentMessages[recentMessages.length - 1]?.content ?? "";
 
   // Short-circuit clear off-topic prompts so they always return one brief refusal with zero links
   if (
     isOffTopicOrRefusal(
       latestQuestion,
       "",
-      parsed.data.messages.length > 1
+      recentMessages.length > 1
     )
   ) {
-    const refusal = buildFallbackReply(parsed.data.messages, knowledge);
+    const refusal = buildFallbackReply(recentMessages, knowledge);
     return NextResponse.json({
       reply: refusal.reply,
       actions: [],
@@ -171,7 +176,7 @@ export async function POST(req: Request) {
     });
   }
 
-  const geminiReply = await callGemini(parsed.data.messages, knowledge);
+  const geminiReply = await callGemini(recentMessages, knowledge);
 
   if (geminiReply) {
     const finalized = finalizeAssistantReply(
@@ -186,7 +191,7 @@ export async function POST(req: Request) {
     });
   }
 
-  const fallback = buildFallbackReply(parsed.data.messages, knowledge);
+  const fallback = buildFallbackReply(recentMessages, knowledge);
   return NextResponse.json({
     reply: fallback.reply,
     actions: fallback.actions,
