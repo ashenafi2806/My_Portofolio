@@ -27,13 +27,13 @@ const MONTHS = [
 ];
 const DAYS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
-/** Deterministic seeded pseudo-random — no Math.random(), safe at module level */
+/** Deterministic seeded fallback — no Math.random(), safe at module level */
 function seededRandom(seed: number): number {
   const x = Math.sin(seed + 1) * 10000;
   return x - Math.floor(x);
 }
 
-function generatePlaceholderGrid(): number[][] {
+function generateFallbackGrid(): number[][] {
   const weeks: number[][] = [];
   let dayCount = 0;
   for (let w = 0; w < 52; w++) {
@@ -54,8 +54,8 @@ function generatePlaceholderGrid(): number[][] {
   return weeks;
 }
 
-// Fully deterministic — no Date, no Math.random — safe at module level
-const PLACEHOLDER_GRID = generatePlaceholderGrid();
+// Fully deterministic — safe at module level (no Date, no Math.random)
+const FALLBACK_GRID = generateFallbackGrid();
 
 type MonthLabel = { label: string; weekIndex: number };
 
@@ -74,7 +74,13 @@ function buildMonthLabels(now: Date): MonthLabel[] {
   return labels;
 }
 
-function ContributionGrid({ grid }: { grid: number[][] }) {
+function ContributionGrid({
+  grid,
+  total,
+}: {
+  grid: number[][];
+  total?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -60px 0px" });
   const prefersReducedMotion = useReducedMotion();
@@ -86,75 +92,87 @@ function ContributionGrid({ grid }: { grid: number[][] }) {
   }, []);
 
   return (
-    <div ref={ref} className="overflow-x-auto">
-      <div className="min-w-[520px]">
-        {/* Month labels — empty on SSR, filled after hydration */}
-        <div className="mb-1 ml-6 flex">
-          {monthLabels.map(({ label, weekIndex }, i) => {
-            const prevWeek = i === 0 ? 0 : monthLabels[i - 1].weekIndex;
-            const offset = i === 0 ? 0 : (weekIndex - prevWeek) * 11;
-            return (
-              <div
-                key={`${label}-${weekIndex}`}
-                className="font-mono text-[9px] text-muted"
-                style={{ marginLeft: offset }}
-              >
-                {label}
-              </div>
-            );
-          })}
-        </div>
+    <div ref={ref} className="space-y-2">
+      {total !== undefined && (
+        <p className="font-mono text-xs text-muted">
+          <span className="font-bold text-emerald">
+            {total.toLocaleString()}
+          </span>{" "}
+          contributions in the last year
+        </p>
+      )}
+      <div className="overflow-x-auto">
+        <div className="min-w-[520px]">
+          {/* Month labels — empty on SSR, filled after hydration */}
+          <div className="mb-1 ml-6 flex">
+            {monthLabels.map(({ label, weekIndex }, i) => {
+              const prevWeek = i === 0 ? 0 : monthLabels[i - 1].weekIndex;
+              const offset = i === 0 ? 0 : (weekIndex - prevWeek) * 11;
+              return (
+                <div
+                  key={`${label}-${weekIndex}`}
+                  className="font-mono text-[9px] text-muted"
+                  style={{ marginLeft: offset }}
+                >
+                  {label}
+                </div>
+              );
+            })}
+          </div>
 
-        <div className="flex gap-0.5">
-          {/* Day labels */}
-          <div className="flex flex-col gap-0.5 pr-1">
-            {DAYS.map((day, i) => (
-              <div
-                key={i}
-                className="h-[9px] font-mono text-[8px] leading-none text-muted"
-              >
-                {day}
+          <div className="flex gap-0.5">
+            {/* Day labels */}
+            <div className="flex flex-col gap-0.5 pr-1">
+              {DAYS.map((day, i) => (
+                <div
+                  key={i}
+                  className="h-[9px] font-mono text-[8px] leading-none text-muted"
+                >
+                  {day}
+                </div>
+              ))}
+            </div>
+
+            {/* Contribution cells */}
+            {grid.map((week, wIdx) => (
+              <div key={wIdx} className="flex flex-col gap-0.5">
+                {week.map((level, dIdx) => (
+                  <motion.div
+                    key={dIdx}
+                    title={`Activity level ${level}`}
+                    className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
+                    initial={
+                      prefersReducedMotion ? false : { opacity: 0, scale: 0.5 }
+                    }
+                    animate={
+                      inView || prefersReducedMotion
+                        ? { opacity: 1, scale: 1 }
+                        : { opacity: 0, scale: 0.5 }
+                    }
+                    transition={{
+                      duration: prefersReducedMotion ? 0 : 0.3,
+                      delay: prefersReducedMotion
+                        ? 0
+                        : (wIdx * 7 + dIdx) * 0.002,
+                      ease: "easeOut",
+                    }}
+                  />
+                ))}
               </div>
             ))}
           </div>
 
-          {/* Contribution cells */}
-          {grid.map((week, wIdx) => (
-            <div key={wIdx} className="flex flex-col gap-0.5">
-              {week.map((level, dIdx) => (
-                <motion.div
-                  key={dIdx}
-                  title={`Activity level ${level}`}
-                  className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
-                  initial={
-                    prefersReducedMotion ? false : { opacity: 0, scale: 0.5 }
-                  }
-                  animate={
-                    inView || prefersReducedMotion
-                      ? { opacity: 1, scale: 1 }
-                      : { opacity: 0, scale: 0.5 }
-                  }
-                  transition={{
-                    duration: prefersReducedMotion ? 0 : 0.3,
-                    delay: prefersReducedMotion ? 0 : (wIdx * 7 + dIdx) * 0.002,
-                    ease: "easeOut",
-                  }}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-
-        {/* Legend */}
-        <div className="mt-2 flex items-center justify-end gap-1.5">
-          <span className="font-mono text-[9px] text-muted">Less</span>
-          {[0, 1, 2, 3, 4].map((level) => (
-            <div
-              key={level}
-              className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
-            />
-          ))}
-          <span className="font-mono text-[9px] text-muted">More</span>
+          {/* Legend */}
+          <div className="mt-2 flex items-center justify-end gap-1.5">
+            <span className="font-mono text-[9px] text-muted">Less</span>
+            {[0, 1, 2, 3, 4].map((level) => (
+              <div
+                key={level}
+                className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
+              />
+            ))}
+            <span className="font-mono text-[9px] text-muted">More</span>
+          </div>
         </div>
       </div>
     </div>
@@ -162,6 +180,28 @@ function ContributionGrid({ grid }: { grid: number[][] }) {
 }
 
 export function GitHubContributions({ username }: { username: string }) {
+  const [grid, setGrid] = useState<number[][]>(FALLBACK_GRID);
+  const [total, setTotal] = useState<number | undefined>(undefined);
+  const [isReal, setIsReal] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/github-contributions?username=${username}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data?.weeks) return;
+        // Convert ContributionDay[][] → number[][] for the grid
+        const numGrid: number[][] = data.weeks.map(
+          (week: { level: number }[]) => week.map((d) => d.level),
+        );
+        setGrid(numGrid);
+        setTotal(data.total);
+        setIsReal(true);
+      })
+      .catch(() => {
+        // silently keep fallback grid
+      });
+  }, [username]);
+
   return (
     <div className="card-surface space-y-3 rounded-2xl border border-line bg-card p-6">
       <div className="flex items-center justify-between gap-2">
@@ -169,7 +209,14 @@ export function GitHubContributions({ username }: { username: string }) {
           <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
             GitHub Activity
           </p>
-          <p className="text-sm font-semibold text-ink">Contribution History</p>
+          <p className="text-sm font-semibold text-ink">
+            Contribution History
+            {!isReal && (
+              <span className="ml-2 font-mono text-xs font-normal text-muted">
+                (loading…)
+              </span>
+            )}
+          </p>
         </div>
         <a
           href={`https://github.com/${username}`}
@@ -192,7 +239,7 @@ export function GitHubContributions({ username }: { username: string }) {
           @{username}
         </a>
       </div>
-      <ContributionGrid grid={PLACEHOLDER_GRID} />
+      <ContributionGrid grid={grid} total={total} />
     </div>
   );
 }
