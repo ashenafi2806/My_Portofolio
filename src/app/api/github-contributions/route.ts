@@ -3,9 +3,9 @@ import { NextResponse } from "next/server";
 const GITHUB_GRAPHQL = "https://api.github.com/graphql";
 
 const QUERY = `
-  query($username: String!, $from: DateTime!, $to: DateTime!) {
+  query($username: String!) {
     user(login: $username) {
-      contributionsCollection(from: $from, to: $to) {
+      contributionsCollection {
         contributionCalendar {
           totalContributions
           weeks {
@@ -55,11 +55,6 @@ export async function GET(request: Request) {
     );
   }
 
-  // Fetch the past 52 weeks
-  const to = new Date();
-  const from = new Date();
-  from.setFullYear(from.getFullYear() - 1);
-
   try {
     const res = await fetch(GITHUB_GRAPHQL, {
       method: "POST",
@@ -69,11 +64,7 @@ export async function GET(request: Request) {
       },
       body: JSON.stringify({
         query: QUERY,
-        variables: {
-          username,
-          from: from.toISOString(),
-          to: to.toISOString(),
-        },
+        variables: { username },
       }),
     });
 

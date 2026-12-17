@@ -35,12 +35,12 @@ type ContributionDay = {
 
 type MonthLabel = { label: string; weekIndex: number };
 
-function buildMonthLabels(now: Date): MonthLabel[] {
+function buildMonthLabels(now: Date, weekCount: number): MonthLabel[] {
   const labels: MonthLabel[] = [];
   let lastMonth = -1;
-  for (let w = 0; w < 52; w++) {
+  for (let w = 0; w < weekCount; w++) {
     const d = new Date(now.getTime());
-    d.setDate(d.getDate() - (51 - w) * 7);
+    d.setDate(d.getDate() - (weekCount - 1 - w) * 7);
     const m = d.getMonth();
     if (m !== lastMonth) {
       labels.push({ label: MONTHS[m], weekIndex: w });
@@ -58,11 +58,9 @@ function seededRandom(seed: number): number {
 
 function generateSkeletonGrid(): ContributionDay[][] {
   const weeks: ContributionDay[][] = [];
-  let dayCount = 0;
-  for (let w = 0; w < 52; w++) {
+  for (let w = 0; w < 53; w++) {
     const week: ContributionDay[] = [];
     for (let d = 0; d < 7; d++) {
-      dayCount++;
       week.push({ date: "", count: 0, level: 0 });
     }
     weeks.push(week);
@@ -93,8 +91,8 @@ function ContributionGrid({
 
   // useEffect is the only place new Date() is allowed by Next.js 16 prerender guard
   useEffect(() => {
-    setMonthLabels(buildMonthLabels(new Date()));
-  }, []);
+    setMonthLabels(buildMonthLabels(new Date(), weeks.length));
+  }, [weeks.length]);
 
   return (
     <div ref={ref} className="space-y-2">
