@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 
 const GITHUB_GRAPHQL = "https://api.github.com/graphql";
 
+// Use explicit from/to so we get a rolling 52-week window ending today,
+// not just the current calendar year (which would miss late-2025 commits).
 const QUERY = `
-  query($username: String!) {
+  query($username: String!, $from: DateTime!, $to: DateTime!) {
     user(login: $username) {
-      contributionsCollection {
+      contributionsCollection(from: $from, to: $to) {
         contributionCalendar {
           totalContributions
           weeks {
@@ -55,6 +57,16 @@ export async function GET(request: Request) {
     );
   }
 
+  // Rolling window: from exactly 1 year ago (start of that day) to end of today
+  // This ensures today's commits are always included regardless of timezone.
+  const now = new Date();
+  const to = new Date(now);
+  to.setHours(23, 59, 59, 999); // end of today
+
+  const from = new Date(now);
+  from.setFullYear(from.getFullYear() - 1);
+  from.setHours(0, 0, 0, 0); // start of same day last year
+
   try {
     const res = await fetch(GITHUB_GRAPHQL, {
       method: "POST",
@@ -64,11 +76,17 @@ export async function GET(request: Request) {
       },
       body: JSON.stringify({
         query: QUERY,
-        variables: { username },
+        variables: {
+          username,
+          from: from.toISOString(),
+          to: to.toISOString(),
+        },
       }),
     });
 
     if (!res.ok) {
+      const text = await res.text();
+      console.error("GitHub API error:", res.status, text);
       return NextResponse.json(
         { error: `GitHub API error: ${res.status}` },
         { status: 502 }
@@ -76,6 +94,15 @@ export async function GET(request: Request) {
     }
 
     const json = await res.json();
+
+    if (json.errors) {
+      console.error("GitHub GraphQL errors:", JSON.stringify(json.errors));
+      return NextResponse.json(
+        { error: json.errors[0]?.message ?? "GraphQL error" },
+        { status: 502 }
+      );
+    }
+
     const calendar =
       json?.data?.user?.contributionsCollection?.contributionCalendar;
 
@@ -87,7 +114,13 @@ export async function GET(request: Request) {
     }
 
     const weeks: ContributionDay[][] = calendar.weeks.map(
-      (week: { contributionDays: { contributionCount: number; contributionLevel: string; date: string }[] }) =>
+      (week: {
+        contributionDays: {
+          contributionCount: number;
+          contributionLevel: string;
+          date: string;
+        }[];
+      }) =>
         week.contributionDays.map((day) => ({
           date: day.date,
           count: day.contributionCount,
