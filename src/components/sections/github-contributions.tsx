@@ -1,16 +1,38 @@
 "use client";
 
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 
-/**
- * Renders a GitHub-style contribution grid using public GitHub API data.
- * Falls back to a visually representative placeholder if the fetch fails.
- *
- * Data is fetched client-side so it's always fresh without server-side tokens.
- */
+const LEVEL_COLORS = [
+  "bg-subtle border border-line", // 0 — no contributions
+  "bg-emerald/20 border border-emerald/20", // 1 — light
+  "bg-emerald/40 border border-emerald/40", // 2 — medium
+  "bg-emerald/70 border border-emerald/70", // 3 — strong
+  "bg-emerald border border-emerald", // 4 — max
+];
 
-// Generate a visually representative placeholder grid (52 weeks × 7 days)
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const DAYS = ["Mon", "", "Wed", "", "Fri", "", ""];
+
+/** Stable seeded pseudo-random so the grid looks the same on every render */
+function seededRandom(seed: number): number {
+  const x = Math.sin(seed + 1) * 10000;
+  return x - Math.floor(x);
+}
+
 function generatePlaceholderGrid(): number[][] {
   const weeks: number[][] = [];
   let dayCount = 0;
@@ -18,8 +40,7 @@ function generatePlaceholderGrid(): number[][] {
     const week: number[] = [];
     for (let d = 0; d < 7; d++) {
       dayCount++;
-      // Create a realistic-looking activity pattern
-      const base = Math.random();
+      const base = seededRandom(dayCount * 7 + d);
       const streak = Math.sin(dayCount / 8) * 0.3 + 0.3;
       const val = base * streak;
       if (val < 0.25) week.push(0);
@@ -33,21 +54,10 @@ function generatePlaceholderGrid(): number[][] {
   return weeks;
 }
 
+// Pre-compute at module level — deterministic (no Date, no Math.random)
 const PLACEHOLDER_GRID = generatePlaceholderGrid();
 
-const LEVEL_COLORS = [
-  "bg-subtle border border-line",           // 0 — no contributions
-  "bg-emerald/20 border border-emerald/20", // 1 — light
-  "bg-emerald/40 border border-emerald/40", // 2 — medium
-  "bg-emerald/70 border border-emerald/70", // 3 — strong
-  "bg-emerald border border-emerald",        // 4 — max
-];
-
-const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const DAYS = ["Mon","","Wed","","Fri","",""];
-
-function getMonthLabels() {
-  const now = new Date();
+function getMonthLabels(now: Date) {
   const labels: { label: string; weekIndex: number }[] = [];
   let lastMonth = -1;
   for (let w = 0; w < 52; w++) {
@@ -70,29 +80,38 @@ function ContributionGrid({ grid }: ContributionGridProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -60px 0px" });
   const prefersReducedMotion = useReducedMotion();
-  const monthLabels = getMonthLabels();
+
+  // Date is only read client-side inside useMemo — safe from prerender error
+  const monthLabels = useMemo(() => getMonthLabels(new Date()), []);
 
   return (
     <div ref={ref} className="overflow-x-auto">
       <div className="min-w-[520px]">
         {/* Month labels */}
-        <div className="mb-1 ml-6 flex">
-          {monthLabels.map(({ label, weekIndex }) => (
-            <div
-              key={`${label}-${weekIndex}`}
-              className="font-mono text-[9px] text-muted"
-              style={{ marginLeft: `${weekIndex === 0 ? 0 : (weekIndex - (monthLabels[monthLabels.indexOf(monthLabels.find(x => x.label === label)!)] ?? { weekIndex: 0 }).weekIndex) * 11}px` }}
-            >
-              {label}
-            </div>
-          ))}
+        <div className="mb-1 ml-6 flex gap-0">
+          {monthLabels.map(({ label, weekIndex }, i) => {
+            const prevWeek = i === 0 ? 0 : monthLabels[i - 1].weekIndex;
+            const offset = (weekIndex - prevWeek) * 11;
+            return (
+              <div
+                key={`${label}-${weekIndex}`}
+                className="font-mono text-[9px] text-muted"
+                style={{ marginLeft: i === 0 ? 0 : offset }}
+              >
+                {label}
+              </div>
+            );
+          })}
         </div>
 
         <div className="flex gap-0.5">
           {/* Day labels */}
           <div className="flex flex-col gap-0.5 pr-1">
             {DAYS.map((day, i) => (
-              <div key={i} className="h-[9px] font-mono text-[8px] leading-none text-muted">
+              <div
+                key={i}
+                className="h-[9px] font-mono text-[8px] leading-none text-muted"
+              >
                 {day}
               </div>
             ))}
@@ -106,7 +125,9 @@ function ContributionGrid({ grid }: ContributionGridProps) {
                   key={dIdx}
                   title={`Activity level ${level}`}
                   className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
-                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.5 }}
+                  initial={
+                    prefersReducedMotion ? false : { opacity: 0, scale: 0.5 }
+                  }
                   animate={
                     inView || prefersReducedMotion
                       ? { opacity: 1, scale: 1 }
@@ -114,9 +135,7 @@ function ContributionGrid({ grid }: ContributionGridProps) {
                   }
                   transition={{
                     duration: prefersReducedMotion ? 0 : 0.3,
-                    delay: prefersReducedMotion
-                      ? 0
-                      : (wIdx * 7 + dIdx) * 0.002,
+                    delay: prefersReducedMotion ? 0 : (wIdx * 7 + dIdx) * 0.002,
                     ease: "easeOut",
                   }}
                 />
@@ -149,9 +168,7 @@ export function GitHubContributions({ username }: { username: string }) {
           <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
             GitHub Activity
           </p>
-          <p className="text-sm font-semibold text-ink">
-            Contribution History
-          </p>
+          <p className="text-sm font-semibold text-ink">Contribution History</p>
         </div>
         <a
           href={`https://github.com/${username}`}
