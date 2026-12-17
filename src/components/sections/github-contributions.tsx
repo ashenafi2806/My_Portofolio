@@ -27,35 +27,11 @@ const MONTHS = [
 ];
 const DAYS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
-/** Deterministic seeded fallback — no Math.random(), safe at module level */
-function seededRandom(seed: number): number {
-  const x = Math.sin(seed + 1) * 10000;
-  return x - Math.floor(x);
-}
-
-function generateFallbackGrid(): number[][] {
-  const weeks: number[][] = [];
-  let dayCount = 0;
-  for (let w = 0; w < 52; w++) {
-    const week: number[] = [];
-    for (let d = 0; d < 7; d++) {
-      dayCount++;
-      const base = seededRandom(dayCount * 7 + d);
-      const streak = Math.sin(dayCount / 8) * 0.3 + 0.3;
-      const val = base * streak;
-      if (val < 0.25) week.push(0);
-      else if (val < 0.42) week.push(1);
-      else if (val < 0.58) week.push(2);
-      else if (val < 0.75) week.push(3);
-      else week.push(4);
-    }
-    weeks.push(week);
-  }
-  return weeks;
-}
-
-// Fully deterministic — safe at module level (no Date, no Math.random)
-const FALLBACK_GRID = generateFallbackGrid();
+type ContributionDay = {
+  date: string;
+  count: number;
+  level: 0 | 1 | 2 | 3 | 4;
+};
 
 type MonthLabel = { label: string; weekIndex: number };
 
@@ -74,36 +50,81 @@ function buildMonthLabels(now: Date): MonthLabel[] {
   return labels;
 }
 
+/** Deterministic seeded fallback — no Math.random, safe at module level */
+function seededRandom(seed: number): number {
+  const x = Math.sin(seed + 1) * 10000;
+  return x - Math.floor(x);
+}
+
+function generateSkeletonGrid(): ContributionDay[][] {
+  const weeks: ContributionDay[][] = [];
+  let dayCount = 0;
+  for (let w = 0; w < 52; w++) {
+    const week: ContributionDay[] = [];
+    for (let d = 0; d < 7; d++) {
+      dayCount++;
+      week.push({ date: "", count: 0, level: 0 });
+    }
+    weeks.push(week);
+  }
+  return weeks;
+}
+
+const SKELETON_GRID = generateSkeletonGrid();
+
 function ContributionGrid({
-  grid,
+  weeks,
   total,
+  loading,
 }: {
-  grid: number[][];
+  weeks: ContributionDay[][];
   total?: number;
+  loading: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -60px 0px" });
   const prefersReducedMotion = useReducedMotion();
+  const [monthLabels, setMonthLabels] = useState<MonthLabel[]>([]);
+  const [tooltip, setTooltip] = useState<{
+    text: string;
+    x: number;
+    y: number;
+  } | null>(null);
 
   // useEffect is the only place new Date() is allowed by Next.js 16 prerender guard
-  const [monthLabels, setMonthLabels] = useState<MonthLabel[]>([]);
   useEffect(() => {
     setMonthLabels(buildMonthLabels(new Date()));
   }, []);
 
   return (
     <div ref={ref} className="space-y-2">
-      {total !== undefined && (
-        <p className="font-mono text-xs text-muted">
-          <span className="font-bold text-emerald">
-            {total.toLocaleString()}
-          </span>{" "}
-          contributions in the last year
-        </p>
-      )}
-      <div className="overflow-x-auto">
+      {/* Contribution count */}
+      <p className="font-mono text-xs text-muted">
+        {loading ? (
+          <span className="inline-block h-3 w-40 animate-pulse rounded bg-subtle" />
+        ) : (
+          <>
+            <span className="font-bold text-emerald">
+              {total?.toLocaleString() ?? "—"}
+            </span>{" "}
+            contributions in the last year
+          </>
+        )}
+      </p>
+
+      <div className="relative overflow-x-auto">
+        {/* Tooltip */}
+        {tooltip && (
+          <div
+            className="pointer-events-none absolute z-10 rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-ink shadow-lg"
+            style={{ left: tooltip.x, top: tooltip.y - 36 }}
+          >
+            {tooltip.text}
+          </div>
+        )}
+
         <div className="min-w-[520px]">
-          {/* Month labels — empty on SSR, filled after hydration */}
+          {/* Month labels */}
           <div className="mb-1 ml-6 flex">
             {monthLabels.map(({ label, weekIndex }, i) => {
               const prevWeek = i === 0 ? 0 : monthLabels[i - 1].weekIndex;
@@ -133,16 +154,26 @@ function ContributionGrid({
               ))}
             </div>
 
-            {/* Contribution cells */}
-            {grid.map((week, wIdx) => (
+            {/* Cells */}
+            {weeks.map((week, wIdx) => (
               <div key={wIdx} className="flex flex-col gap-0.5">
-                {week.map((level, dIdx) => (
+                {week.map((day, dIdx) => (
                   <motion.div
                     key={dIdx}
-                    title={`Activity level ${level}`}
-                    className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
+                    title={
+                      day.date
+                        ? `${day.count} contribution${day.count !== 1 ? "s" : ""} on ${day.date}`
+                        : undefined
+                    }
+                    className={`h-[9px] w-[9px] cursor-default rounded-[2px] transition-opacity ${
+                      loading
+                        ? "animate-pulse bg-subtle"
+                        : LEVEL_COLORS[day.level]
+                    }`}
                     initial={
-                      prefersReducedMotion ? false : { opacity: 0, scale: 0.5 }
+                      prefersReducedMotion || loading
+                        ? false
+                        : { opacity: 0, scale: 0.5 }
                     }
                     animate={
                       inView || prefersReducedMotion
@@ -156,6 +187,23 @@ function ContributionGrid({
                         : (wIdx * 7 + dIdx) * 0.002,
                       ease: "easeOut",
                     }}
+                    onMouseEnter={(e) => {
+                      if (!day.date) return;
+                      const rect = (
+                        e.target as HTMLElement
+                      ).getBoundingClientRect();
+                      const parentRect = (
+                        e.currentTarget.closest(
+                          ".overflow-x-auto",
+                        ) as HTMLElement
+                      )?.getBoundingClientRect();
+                      setTooltip({
+                        text: `${day.count} contribution${day.count !== 1 ? "s" : ""} · ${day.date}`,
+                        x: rect.left - (parentRect?.left ?? 0) + rect.width / 2,
+                        y: rect.top - (parentRect?.top ?? 0),
+                      });
+                    }}
+                    onMouseLeave={() => setTooltip(null)}
                   />
                 ))}
               </div>
@@ -180,26 +228,22 @@ function ContributionGrid({
 }
 
 export function GitHubContributions({ username }: { username: string }) {
-  const [grid, setGrid] = useState<number[][]>(FALLBACK_GRID);
+  const [weeks, setWeeks] = useState<ContributionDay[][]>(SKELETON_GRID);
   const [total, setTotal] = useState<number | undefined>(undefined);
-  const [isReal, setIsReal] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`/api/github-contributions?username=${username}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!data?.weeks) return;
-        // Convert ContributionDay[][] → number[][] for the grid
-        const numGrid: number[][] = data.weeks.map(
-          (week: { level: number }[]) => week.map((d) => d.level),
-        );
-        setGrid(numGrid);
+    fetch(`/api/github-contributions?username=${encodeURIComponent(username)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((data: { weeks: ContributionDay[][]; total: number }) => {
+        if (!data?.weeks?.length) return;
+        setWeeks(data.weeks);
         setTotal(data.total);
-        setIsReal(true);
       })
       .catch(() => {
-        // silently keep fallback grid
-      });
+        // Keep skeleton as empty-looking grid — no jarring placeholder swap
+      })
+      .finally(() => setLoading(false));
   }, [username]);
 
   return (
@@ -209,14 +253,7 @@ export function GitHubContributions({ username }: { username: string }) {
           <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
             GitHub Activity
           </p>
-          <p className="text-sm font-semibold text-ink">
-            Contribution History
-            {!isReal && (
-              <span className="ml-2 font-mono text-xs font-normal text-muted">
-                (loading…)
-              </span>
-            )}
-          </p>
+          <p className="text-sm font-semibold text-ink">Contribution History</p>
         </div>
         <a
           href={`https://github.com/${username}`}
@@ -239,7 +276,7 @@ export function GitHubContributions({ username }: { username: string }) {
           @{username}
         </a>
       </div>
-      <ContributionGrid grid={grid} total={total} />
+      <ContributionGrid weeks={weeks} total={total} loading={loading} />
     </div>
   );
 }
