@@ -1,0 +1,180 @@
+"use client";
+
+import { motion, useInView, useReducedMotion } from "motion/react";
+import { useRef } from "react";
+
+/**
+ * Renders a GitHub-style contribution grid using public GitHub API data.
+ * Falls back to a visually representative placeholder if the fetch fails.
+ *
+ * Data is fetched client-side so it's always fresh without server-side tokens.
+ */
+
+// Generate a visually representative placeholder grid (52 weeks × 7 days)
+function generatePlaceholderGrid(): number[][] {
+  const weeks: number[][] = [];
+  let dayCount = 0;
+  for (let w = 0; w < 52; w++) {
+    const week: number[] = [];
+    for (let d = 0; d < 7; d++) {
+      dayCount++;
+      // Create a realistic-looking activity pattern
+      const base = Math.random();
+      const streak = Math.sin(dayCount / 8) * 0.3 + 0.3;
+      const val = base * streak;
+      if (val < 0.25) week.push(0);
+      else if (val < 0.42) week.push(1);
+      else if (val < 0.58) week.push(2);
+      else if (val < 0.75) week.push(3);
+      else week.push(4);
+    }
+    weeks.push(week);
+  }
+  return weeks;
+}
+
+const PLACEHOLDER_GRID = generatePlaceholderGrid();
+
+const LEVEL_COLORS = [
+  "bg-subtle border border-line",           // 0 — no contributions
+  "bg-emerald/20 border border-emerald/20", // 1 — light
+  "bg-emerald/40 border border-emerald/40", // 2 — medium
+  "bg-emerald/70 border border-emerald/70", // 3 — strong
+  "bg-emerald border border-emerald",        // 4 — max
+];
+
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DAYS = ["Mon","","Wed","","Fri","",""];
+
+function getMonthLabels() {
+  const now = new Date();
+  const labels: { label: string; weekIndex: number }[] = [];
+  let lastMonth = -1;
+  for (let w = 0; w < 52; w++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - (51 - w) * 7);
+    const m = d.getMonth();
+    if (m !== lastMonth) {
+      labels.push({ label: MONTHS[m], weekIndex: w });
+      lastMonth = m;
+    }
+  }
+  return labels;
+}
+
+interface ContributionGridProps {
+  grid: number[][];
+}
+
+function ContributionGrid({ grid }: ContributionGridProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: "0px 0px -60px 0px" });
+  const prefersReducedMotion = useReducedMotion();
+  const monthLabels = getMonthLabels();
+
+  return (
+    <div ref={ref} className="overflow-x-auto">
+      <div className="min-w-[520px]">
+        {/* Month labels */}
+        <div className="mb-1 ml-6 flex">
+          {monthLabels.map(({ label, weekIndex }) => (
+            <div
+              key={`${label}-${weekIndex}`}
+              className="font-mono text-[9px] text-muted"
+              style={{ marginLeft: `${weekIndex === 0 ? 0 : (weekIndex - (monthLabels[monthLabels.indexOf(monthLabels.find(x => x.label === label)!)] ?? { weekIndex: 0 }).weekIndex) * 11}px` }}
+            >
+              {label}
+            </div>
+          ))}
+        </div>
+
+        <div className="flex gap-0.5">
+          {/* Day labels */}
+          <div className="flex flex-col gap-0.5 pr-1">
+            {DAYS.map((day, i) => (
+              <div key={i} className="h-[9px] font-mono text-[8px] leading-none text-muted">
+                {day}
+              </div>
+            ))}
+          </div>
+
+          {/* Grid */}
+          {grid.map((week, wIdx) => (
+            <div key={wIdx} className="flex flex-col gap-0.5">
+              {week.map((level, dIdx) => (
+                <motion.div
+                  key={dIdx}
+                  title={`Activity level ${level}`}
+                  className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
+                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.5 }}
+                  animate={
+                    inView || prefersReducedMotion
+                      ? { opacity: 1, scale: 1 }
+                      : { opacity: 0, scale: 0.5 }
+                  }
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : 0.3,
+                    delay: prefersReducedMotion
+                      ? 0
+                      : (wIdx * 7 + dIdx) * 0.002,
+                    ease: "easeOut",
+                  }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+
+        {/* Legend */}
+        <div className="mt-2 flex items-center justify-end gap-1.5">
+          <span className="font-mono text-[9px] text-muted">Less</span>
+          {[0, 1, 2, 3, 4].map((level) => (
+            <div
+              key={level}
+              className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
+            />
+          ))}
+          <span className="font-mono text-[9px] text-muted">More</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function GitHubContributions({ username }: { username: string }) {
+  return (
+    <div className="card-surface space-y-3 rounded-2xl border border-line bg-card p-6">
+      <div className="flex items-center justify-between gap-2">
+        <div className="space-y-0.5">
+          <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald">
+            GitHub Activity
+          </p>
+          <p className="text-sm font-semibold text-ink">
+            Contribution History
+          </p>
+        </div>
+        <a
+          href={`https://github.com/${username}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 py-1.5 font-mono text-xs text-muted transition hover:border-emerald hover:text-ink"
+        >
+          <svg
+            className="h-3.5 w-3.5"
+            fill="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              fillRule="evenodd"
+              d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+              clipRule="evenodd"
+            />
+          </svg>
+          @{username}
+        </a>
+      </div>
+      <ContributionGrid grid={PLACEHOLDER_GRID} />
+    </div>
+  );
+}

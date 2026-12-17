@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
 import { Reveal, StaggerGrid, StaggerItem } from "@/components/motion/reveal";
 import { ExperienceTimeline } from "@/components/sections/experience-timeline";
+import { GitHubContributions } from "@/components/sections/github-contributions";
 import { CopyEmailButton } from "@/components/ui/copy-email-button";
 import {
   getCertificates,
@@ -84,7 +85,10 @@ export default async function AboutPage() {
           ) : (
             <div className="rounded-xl border border-dashed border-line bg-subtle p-4 text-xs text-muted">
               <div className="flex items-center gap-2 font-mono font-semibold text-ink">
-                <FileText className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
+                <FileText
+                  className="h-3.5 w-3.5 text-emerald"
+                  aria-hidden="true"
+                />
                 <span>CV PDF Slot</span>
               </div>
               <p className="mt-1.5 leading-relaxed">
@@ -133,7 +137,6 @@ export default async function AboutPage() {
             </p>
           </section>
         </Reveal>
-
         {/* 700+ DSA Highlight */}
         <Reveal>
           <div className="card-surface rounded-2xl border border-line bg-card p-6">
@@ -175,6 +178,11 @@ export default async function AboutPage() {
           </div>
         </Reveal>
 
+        {/* GitHub Contribution Graph */}
+        <Reveal>
+          <GitHubContributions username="ashenafi2806" />
+        </Reveal>
+
         {/* Experience Timeline */}
         <section className="space-y-4">
           <Reveal>
@@ -182,7 +190,6 @@ export default async function AboutPage() {
           </Reveal>
           <ExperienceTimeline experiences={experiences} />
         </section>
-
         {/* Education */}
         <section className="space-y-4">
           <Reveal>
@@ -213,7 +220,6 @@ export default async function AboutPage() {
             ))}
           </StaggerGrid>
         </section>
-
         {/* Certificates */}
         <section className="space-y-4">
           <Reveal>
@@ -243,7 +249,6 @@ export default async function AboutPage() {
             ))}
           </StaggerGrid>
         </section>
-
         <div className="flex justify-end pt-2">
           <Link
             href="/contact"

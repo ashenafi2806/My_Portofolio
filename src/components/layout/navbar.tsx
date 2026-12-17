@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { CommandPaletteTrigger } from "@/components/ui/command-palette";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +60,7 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
                   href={link.href}
                   className={cn(
                     "focus-ring relative rounded-lg px-3 py-1.5 text-sm font-medium transition",
-                    active ? "text-ink" : "text-muted hover:text-ink"
+                    active ? "text-ink" : "text-muted hover:text-ink",
                   )}
                 >
                   {active && (
@@ -78,6 +79,7 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
               );
             })}
           </div>
+          <CommandPaletteTrigger />
           <ThemeToggle />
           {isExternalCv ? (
             <a
@@ -86,7 +88,10 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
               rel="noopener noreferrer"
               className="focus-ring ml-1 inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 py-2 text-xs font-medium text-ink transition hover:border-emerald"
             >
-              <Download className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
+              <Download
+                className="h-3.5 w-3.5 text-emerald"
+                aria-hidden="true"
+              />
               Download CV
             </a>
           ) : (
@@ -94,7 +99,10 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
               href={cvUrl}
               className="focus-ring ml-1 inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 py-2 text-xs font-medium text-ink transition hover:border-emerald"
             >
-              <Download className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
+              <Download
+                className="h-3.5 w-3.5 text-emerald"
+                aria-hidden="true"
+              />
               Download CV
             </Link>
           )}
@@ -144,7 +152,7 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
                   "focus-ring rounded-lg px-3 py-2 text-sm font-medium",
                   pathname === "/"
                     ? "bg-subtle font-semibold text-emerald"
-                    : "text-muted hover:text-ink"
+                    : "text-muted hover:text-ink",
                 )}
               >
                 Home
@@ -160,7 +168,7 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
                       "focus-ring rounded-lg px-3 py-2 text-sm font-medium",
                       active
                         ? "bg-subtle font-semibold text-emerald"
-                        : "text-muted hover:text-ink"
+                        : "text-muted hover:text-ink",
                     )}
                   >
                     {link.label}
@@ -175,7 +183,10 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
                   onClick={() => setOpen(false)}
                   className="focus-ring mt-2 inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-subtle px-4 py-2.5 text-sm font-medium text-ink transition hover:border-emerald"
                 >
-                  <Download className="h-4 w-4 text-emerald" aria-hidden="true" />
+                  <Download
+                    className="h-4 w-4 text-emerald"
+                    aria-hidden="true"
+                  />
                   Download CV
                 </a>
               ) : (
@@ -184,7 +195,10 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
                   onClick={() => setOpen(false)}
                   className="focus-ring mt-2 inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-subtle px-4 py-2.5 text-sm font-medium text-ink transition hover:border-emerald"
                 >
-                  <Download className="h-4 w-4 text-emerald" aria-hidden="true" />
+                  <Download
+                    className="h-4 w-4 text-emerald"
+                    aria-hidden="true"
+                  />
                   Download CV
                 </Link>
               )}
