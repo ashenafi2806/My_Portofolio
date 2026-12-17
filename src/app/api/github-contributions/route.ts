@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 
-export const revalidate = 3600; // re-fetch at most once per hour
-
 const GITHUB_GRAPHQL = "https://api.github.com/graphql";
 
 const QUERY = `
