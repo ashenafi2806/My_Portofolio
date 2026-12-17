@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 
 const GITHUB_GRAPHQL = "https://api.github.com/graphql";
 
-// Use explicit from/to so we get a rolling 52-week window ending today,
-// not just the current calendar year (which would miss late-2025 commits).
+// Rolling 1-year window anchored to EAT (UTC+3) so commits pushed late in the
+// evening or right after midnight UTC+3 are always included in "today".
 const QUERY = `
   query($username: String!, $from: DateTime!, $to: DateTime!) {
     user(login: $username) {
@@ -15,6 +15,7 @@ const QUERY = `
               contributionCount
               contributionLevel
               date
+              weekday
             }
           }
         }
@@ -27,6 +28,7 @@ export type ContributionDay = {
   date: string;
   count: number;
   level: 0 | 1 | 2 | 3 | 4;
+  weekday: number;
 };
 
 export type ContributionsResponse = {
@@ -36,18 +38,24 @@ export type ContributionsResponse = {
 
 function levelFromString(s: string): 0 | 1 | 2 | 3 | 4 {
   switch (s) {
-    case "NONE": return 0;
-    case "FIRST_QUARTILE": return 1;
-    case "SECOND_QUARTILE": return 2;
-    case "THIRD_QUARTILE": return 3;
-    case "FOURTH_QUARTILE": return 4;
-    default: return 0;
+    case "NONE":
+      return 0;
+    case "FIRST_QUARTILE":
+      return 1;
+    case "SECOND_QUARTILE":
+      return 2;
+    case "THIRD_QUARTILE":
+      return 3;
+    case "FOURTH_QUARTILE":
+      return 4;
+    default:
+      return 0;
   }
 }
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const username = searchParams.get("username") ?? "ashenafi2806";
+  const username = (searchParams.get("username") ?? "ashenafi2806").trim();
 
   const token = process.env.GITHUB_TOKEN;
   if (!token) {
@@ -57,19 +65,19 @@ export async function GET(request: Request) {
     );
   }
 
-  // Rolling window: from exactly 1 year ago (start of that day) to end of today
-  // This ensures today's commits are always included regardless of timezone.
-  const now = new Date();
-  const to = new Date(now);
-  to.setHours(23, 59, 59, 999); // end of today
+  // Anchor to EAT (UTC+3) so Vercel (UTC) does not cut off late-night/early-morning commits.
+  const eatNow = new Date(Date.now() + 3 * 60 * 60 * 1000);
+  const eatTodayStr = eatNow.toISOString().slice(0, 10);
+  const to = new Date(`${eatTodayStr}T23:59:59.999+03:00`);
 
-  const from = new Date(now);
-  from.setFullYear(from.getFullYear() - 1);
-  from.setHours(0, 0, 0, 0); // start of same day last year
+  const fromAnchor = new Date(to);
+  fromAnchor.setUTCFullYear(fromAnchor.getUTCFullYear() - 1);
+  const from = new Date(`${fromAnchor.toISOString().slice(0, 10)}T00:00:00.000Z`);
 
   try {
     const res = await fetch(GITHUB_GRAPHQL, {
       method: "POST",
+      cache: "no-store",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
@@ -119,12 +127,14 @@ export async function GET(request: Request) {
           contributionCount: number;
           contributionLevel: string;
           date: string;
+          weekday: number;
         }[];
       }) =>
         week.contributionDays.map((day) => ({
           date: day.date,
           count: day.contributionCount,
           level: levelFromString(day.contributionLevel),
+          weekday: day.weekday,
         }))
     );
 
@@ -132,7 +142,7 @@ export async function GET(request: Request) {
       { weeks, total: calendar.totalContributions } satisfies ContributionsResponse,
       {
         headers: {
-          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
         },
       }
     );

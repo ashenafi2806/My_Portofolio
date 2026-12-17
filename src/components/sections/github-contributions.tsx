@@ -1,13 +1,12 @@
 "use client";
 
-import { motion, useInView, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const LEVEL_COLORS = [
   "bg-subtle border border-line",
-  "bg-emerald/20 border border-emerald/20",
-  "bg-emerald/40 border border-emerald/40",
-  "bg-emerald/70 border border-emerald/70",
+  "bg-emerald/25 border border-emerald/30",
+  "bg-emerald/50 border border-emerald/50",
+  "bg-emerald/75 border border-emerald/75",
   "bg-emerald border border-emerald",
 ];
 
@@ -25,35 +24,47 @@ const MONTHS = [
   "Nov",
   "Dec",
 ];
-const DAYS = ["Mon", "", "Wed", "", "Fri", "", ""];
+
+// GitHub contributionCalendar weeks always run Sunday (0) .. Saturday (6)
+const DAYS = ["", "Mon", "", "Wed", "", "Fri", ""];
+const WEEK_STEP_PX = 11; // 9px cell width + 2px (gap-0.5)
 
 type ContributionDay = {
   date: string;
   count: number;
   level: 0 | 1 | 2 | 3 | 4;
+  weekday?: number;
 };
 
 type MonthLabel = { label: string; weekIndex: number };
 
-function buildMonthLabels(now: Date, weekCount: number): MonthLabel[] {
-  const labels: MonthLabel[] = [];
+function buildMonthLabelsFromWeeks(weeks: ContributionDay[][]): MonthLabel[] {
+  const raw: { month: number; weekIndex: number }[] = [];
   let lastMonth = -1;
-  for (let w = 0; w < weekCount; w++) {
-    const d = new Date(now.getTime());
-    d.setDate(d.getDate() - (weekCount - 1 - w) * 7);
-    const m = d.getMonth();
-    if (m !== lastMonth) {
-      labels.push({ label: MONTHS[m], weekIndex: w });
-      lastMonth = m;
-    }
-  }
-  return labels;
-}
 
-/** Deterministic seeded fallback — no Math.random, safe at module level */
-function seededRandom(seed: number): number {
-  const x = Math.sin(seed + 1) * 10000;
-  return x - Math.floor(x);
+  weeks.forEach((week, wIdx) => {
+    const firstValidDay = week.find((d) => d.date && d.date.length >= 7);
+    if (!firstValidDay) return;
+    const monthIdx = Number(firstValidDay.date.slice(5, 7)) - 1;
+    if (Number.isNaN(monthIdx) || monthIdx < 0 || monthIdx > 11) return;
+    if (monthIdx !== lastMonth) {
+      raw.push({ month: monthIdx, weekIndex: wIdx });
+      lastMonth = monthIdx;
+    }
+  });
+
+  // Skip label 0 if month 1 starts within 2 columns so text labels never overlap
+  return raw
+    .filter((entry, idx) => {
+      if (idx === 0 && raw.length > 1 && raw[1].weekIndex - entry.weekIndex < 3) {
+        return false;
+      }
+      return true;
+    })
+    .map((entry) => ({
+      label: MONTHS[entry.month],
+      weekIndex: entry.weekIndex,
+    }));
 }
 
 function generateSkeletonGrid(): ContributionDay[][] {
@@ -61,7 +72,7 @@ function generateSkeletonGrid(): ContributionDay[][] {
   for (let w = 0; w < 53; w++) {
     const week: ContributionDay[] = [];
     for (let d = 0; d < 7; d++) {
-      week.push({ date: "", count: 0, level: 0 });
+      week.push({ date: "", count: 0, level: 0, weekday: d });
     }
     weeks.push(week);
   }
@@ -79,23 +90,17 @@ function ContributionGrid({
   total?: number;
   loading: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -60px 0px" });
-  const prefersReducedMotion = useReducedMotion();
-  const [monthLabels, setMonthLabels] = useState<MonthLabel[]>([]);
   const [tooltip, setTooltip] = useState<{
     text: string;
     x: number;
     y: number;
   } | null>(null);
 
-  // useEffect is the only place new Date() is allowed by Next.js 16 prerender guard
-  useEffect(() => {
-    setMonthLabels(buildMonthLabels(new Date(), weeks.length));
-  }, [weeks.length]);
+  const monthLabels = useMemo(() => buildMonthLabelsFromWeeks(weeks), [weeks]);
+  const gridWidth = Math.max(weeks.length * WEEK_STEP_PX - 2, 0);
 
   return (
-    <div ref={ref} className="space-y-2">
+    <div className="space-y-2">
       {/* Contribution count */}
       <p className="font-mono text-xs text-muted">
         {loading ? (
@@ -110,114 +115,120 @@ function ContributionGrid({
         )}
       </p>
 
-      <div className="relative overflow-x-auto">
-        {/* Tooltip */}
+      <div className="relative">
+        {/* Tooltip outside overflow-x-auto so right/left edge dates never clip */}
         {tooltip && (
           <div
-            className="pointer-events-none absolute z-10 rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-ink shadow-lg"
-            style={{ left: tooltip.x, top: tooltip.y - 36 }}
+            className="pointer-events-none absolute z-20 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-ink shadow-lg"
+            style={{ left: tooltip.x, top: Math.max(0, tooltip.y - 36) }}
           >
             {tooltip.text}
           </div>
         )}
 
-        <div className="min-w-[520px]">
-          {/* Month labels */}
-          <div className="mb-1 ml-6 flex">
-            {monthLabels.map(({ label, weekIndex }, i) => {
-              const prevWeek = i === 0 ? 0 : monthLabels[i - 1].weekIndex;
-              const offset = i === 0 ? 0 : (weekIndex - prevWeek) * 11;
-              return (
-                <div
+        <div className="overflow-x-auto pb-1">
+          <div className="inline-block min-w-full">
+            {/* Month labels positioned strictly by real week column index */}
+            <div
+              className="relative mb-1.5 ml-7 h-3.5"
+              style={{ width: gridWidth }}
+            >
+              {monthLabels.map(({ label, weekIndex }) => (
+                <span
                   key={`${label}-${weekIndex}`}
-                  className="font-mono text-[9px] text-muted"
-                  style={{ marginLeft: offset }}
+                  className="absolute top-0 font-mono text-[9px] leading-none text-muted"
+                  style={{ left: weekIndex * WEEK_STEP_PX }}
                 >
                   {label}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex gap-0.5">
-            {/* Day labels */}
-            <div className="flex flex-col gap-0.5 pr-1">
-              {DAYS.map((day, i) => (
-                <div
-                  key={i}
-                  className="h-[9px] font-mono text-[8px] leading-none text-muted"
-                >
-                  {day}
-                </div>
+                </span>
               ))}
             </div>
 
-            {/* Cells */}
-            {weeks.map((week, wIdx) => (
-              <div key={wIdx} className="flex flex-col gap-0.5">
-                {week.map((day, dIdx) => (
-                  <motion.div
-                    key={dIdx}
-                    title={
-                      day.date
-                        ? `${day.count} contribution${day.count !== 1 ? "s" : ""} on ${day.date}`
-                        : undefined
-                    }
-                    className={`h-[9px] w-[9px] cursor-default rounded-[2px] transition-opacity ${
-                      loading
-                        ? "animate-pulse bg-subtle"
-                        : LEVEL_COLORS[day.level]
-                    }`}
-                    initial={
-                      prefersReducedMotion || loading
-                        ? false
-                        : { opacity: 0, scale: 0.5 }
-                    }
-                    animate={
-                      inView || prefersReducedMotion
-                        ? { opacity: 1, scale: 1 }
-                        : { opacity: 0, scale: 0.5 }
-                    }
-                    transition={{
-                      duration: prefersReducedMotion ? 0 : 0.3,
-                      delay: prefersReducedMotion
-                        ? 0
-                        : (wIdx * 7 + dIdx) * 0.002,
-                      ease: "easeOut",
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!day.date) return;
-                      const rect = (
-                        e.target as HTMLElement
-                      ).getBoundingClientRect();
-                      const parentRect = (
-                        e.currentTarget.closest(
-                          ".overflow-x-auto",
-                        ) as HTMLElement
-                      )?.getBoundingClientRect();
-                      setTooltip({
-                        text: `${day.count} contribution${day.count !== 1 ? "s" : ""} · ${day.date}`,
-                        x: rect.left - (parentRect?.left ?? 0) + rect.width / 2,
-                        y: rect.top - (parentRect?.top ?? 0),
-                      });
-                    }}
-                    onMouseLeave={() => setTooltip(null)}
-                  />
+            <div className="flex gap-0.5">
+              {/* Day labels (Sunday=0 .. Saturday=6) */}
+              <div className="flex w-[26px] shrink-0 flex-col gap-0.5 pr-1">
+                {DAYS.map((day, i) => (
+                  <div
+                    key={i}
+                    className="h-[9px] font-mono text-[8px] leading-[9px] text-muted"
+                  >
+                    {day}
+                  </div>
                 ))}
               </div>
-            ))}
-          </div>
 
-          {/* Legend */}
-          <div className="mt-2 flex items-center justify-end gap-1.5">
-            <span className="font-mono text-[9px] text-muted">Less</span>
-            {[0, 1, 2, 3, 4].map((level) => (
-              <div
-                key={level}
-                className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
-              />
-            ))}
-            <span className="font-mono text-[9px] text-muted">More</span>
+              {/* Week columns */}
+              {weeks.map((week, wIdx) => {
+                const firstDay = week[0];
+                const leadingSpacers =
+                  wIdx === 0 && firstDay?.date
+                    ? typeof firstDay.weekday === "number"
+                      ? firstDay.weekday
+                      : new Date(`${firstDay.date}T00:00:00Z`).getUTCDay()
+                    : 0;
+
+                return (
+                  <div key={wIdx} className="flex shrink-0 flex-col gap-0.5">
+                    {Array.from({ length: leadingSpacers }).map((_, sIdx) => (
+                      <div
+                        key={`spacer-${sIdx}`}
+                        aria-hidden="true"
+                        className="h-[9px] w-[9px]"
+                      />
+                    ))}
+                    {week.map((day, dIdx) => (
+                      <div
+                        key={day.date || `${wIdx}-${dIdx}`}
+                        title={
+                          day.date
+                            ? `${day.count} contribution${day.count !== 1 ? "s" : ""} on ${day.date}`
+                            : undefined
+                        }
+                        className={`h-[9px] w-[9px] cursor-default rounded-[2px] transition-transform duration-150 ${
+                          loading
+                            ? "animate-pulse bg-subtle"
+                            : `${LEVEL_COLORS[day.level]} hover:scale-125 hover:ring-1 hover:ring-emerald`
+                        }`}
+                        onMouseEnter={(e) => {
+                          if (!day.date) return;
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const outerRect = e.currentTarget
+                            .closest(".overflow-x-auto")
+                            ?.parentElement?.getBoundingClientRect();
+                          const rawX =
+                            rect.left -
+                            (outerRect?.left ?? 0) +
+                            rect.width / 2;
+                          const outerWidth = outerRect?.width ?? 300;
+                          const clampPad = Math.min(118, outerWidth / 2);
+                          setTooltip({
+                            text: `${day.count} contribution${day.count !== 1 ? "s" : ""} · ${day.date}`,
+                            x: Math.min(
+                              Math.max(rawX, clampPad),
+                              Math.max(outerWidth - clampPad, clampPad)
+                            ),
+                            y: rect.top - (outerRect?.top ?? 0),
+                          });
+                        }}
+                        onMouseLeave={() => setTooltip(null)}
+                      />
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Legend */}
+            <div className="mt-2 flex items-center justify-end gap-1.5">
+              <span className="font-mono text-[9px] text-muted">Less</span>
+              {[0, 1, 2, 3, 4].map((level) => (
+                <div
+                  key={level}
+                  className={`h-[9px] w-[9px] rounded-[2px] ${LEVEL_COLORS[level]}`}
+                />
+              ))}
+              <span className="font-mono text-[9px] text-muted">More</span>
+            </div>
           </div>
         </div>
       </div>
@@ -231,17 +242,23 @@ export function GitHubContributions({ username }: { username: string }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     fetch(`/api/github-contributions?username=${encodeURIComponent(username)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((data: { weeks: ContributionDay[][]; total: number }) => {
-        if (!data?.weeks?.length) return;
+        if (cancelled || !data?.weeks?.length) return;
         setWeeks(data.weeks);
         setTotal(data.total);
       })
       .catch(() => {
-        // Keep skeleton as empty-looking grid — no jarring placeholder swap
+        // Keep empty-looking skeleton grid if token/API unavailable
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [username]);
 
   return (
