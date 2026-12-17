@@ -1,14 +1,14 @@
 "use client";
 
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { useMemo, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const LEVEL_COLORS = [
-  "bg-subtle border border-line", // 0 — no contributions
-  "bg-emerald/20 border border-emerald/20", // 1 — light
-  "bg-emerald/40 border border-emerald/40", // 2 — medium
-  "bg-emerald/70 border border-emerald/70", // 3 — strong
-  "bg-emerald border border-emerald", // 4 — max
+  "bg-subtle border border-line",
+  "bg-emerald/20 border border-emerald/20",
+  "bg-emerald/40 border border-emerald/40",
+  "bg-emerald/70 border border-emerald/70",
+  "bg-emerald border border-emerald",
 ];
 
 const MONTHS = [
@@ -27,7 +27,7 @@ const MONTHS = [
 ];
 const DAYS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
-/** Stable seeded pseudo-random so the grid looks the same on every render */
+/** Deterministic seeded pseudo-random — no Math.random(), safe at module level */
 function seededRandom(seed: number): number {
   const x = Math.sin(seed + 1) * 10000;
   return x - Math.floor(x);
@@ -54,14 +54,16 @@ function generatePlaceholderGrid(): number[][] {
   return weeks;
 }
 
-// Pre-compute at module level — deterministic (no Date, no Math.random)
+// Fully deterministic — no Date, no Math.random — safe at module level
 const PLACEHOLDER_GRID = generatePlaceholderGrid();
 
-function getMonthLabels(now: Date) {
-  const labels: { label: string; weekIndex: number }[] = [];
+type MonthLabel = { label: string; weekIndex: number };
+
+function buildMonthLabels(now: Date): MonthLabel[] {
+  const labels: MonthLabel[] = [];
   let lastMonth = -1;
   for (let w = 0; w < 52; w++) {
-    const d = new Date(now);
+    const d = new Date(now.getTime());
     d.setDate(d.getDate() - (51 - w) * 7);
     const m = d.getMonth();
     if (m !== lastMonth) {
@@ -72,31 +74,30 @@ function getMonthLabels(now: Date) {
   return labels;
 }
 
-interface ContributionGridProps {
-  grid: number[][];
-}
-
-function ContributionGrid({ grid }: ContributionGridProps) {
+function ContributionGrid({ grid }: { grid: number[][] }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -60px 0px" });
   const prefersReducedMotion = useReducedMotion();
 
-  // Date is only read client-side inside useMemo — safe from prerender error
-  const monthLabels = useMemo(() => getMonthLabels(new Date()), []);
+  // useEffect is the only place new Date() is allowed by Next.js 16 prerender guard
+  const [monthLabels, setMonthLabels] = useState<MonthLabel[]>([]);
+  useEffect(() => {
+    setMonthLabels(buildMonthLabels(new Date()));
+  }, []);
 
   return (
     <div ref={ref} className="overflow-x-auto">
       <div className="min-w-[520px]">
-        {/* Month labels */}
-        <div className="mb-1 ml-6 flex gap-0">
+        {/* Month labels — empty on SSR, filled after hydration */}
+        <div className="mb-1 ml-6 flex">
           {monthLabels.map(({ label, weekIndex }, i) => {
             const prevWeek = i === 0 ? 0 : monthLabels[i - 1].weekIndex;
-            const offset = (weekIndex - prevWeek) * 11;
+            const offset = i === 0 ? 0 : (weekIndex - prevWeek) * 11;
             return (
               <div
                 key={`${label}-${weekIndex}`}
                 className="font-mono text-[9px] text-muted"
-                style={{ marginLeft: i === 0 ? 0 : offset }}
+                style={{ marginLeft: offset }}
               >
                 {label}
               </div>
@@ -117,7 +118,7 @@ function ContributionGrid({ grid }: ContributionGridProps) {
             ))}
           </div>
 
-          {/* Grid */}
+          {/* Contribution cells */}
           {grid.map((week, wIdx) => (
             <div key={wIdx} className="flex flex-col gap-0.5">
               {week.map((level, dIdx) => (
