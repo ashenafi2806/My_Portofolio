@@ -1,4 +1,5 @@
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, Lock, MapPin } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { TypewriterHeadline } from "@/components/motion/typewriter-headline";
@@ -55,13 +56,56 @@ export default async function HomePage() {
           <HeroEntrance className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="min-w-0 space-y-6 lg:col-span-7">
               <HeroEntranceItem>
-                <Badge variant="status">
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald" />
-                  </span>
-                  {profile.availabilityLabel ||
-                    "Available for Full-Time SWE Roles"}
-                </Badge>
+                {/* Avatar + name + availability badge */}
+                <div className="flex items-center gap-4">
+                  {profile.avatarUrl ? (
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-emerald/40 ring-2 ring-emerald/10">
+                      <Image
+                        src={profile.avatarUrl}
+                        alt={profile.fullName}
+                        fill
+                        sizes="56px"
+                        className="object-cover"
+                        priority
+                      />
+                    </div>
+                  ) : (
+                    <div className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-emerald/40 bg-emerald-tint font-mono text-base font-bold text-emerald">
+                      AB
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-ink">
+                      {profile.fullName}
+                    </p>
+                    <div className="flex items-center gap-1.5 text-xs text-muted">
+                      <MapPin
+                        className="h-3 w-3 text-emerald"
+                        aria-hidden="true"
+                      />
+                      <span>{profile.location || "Addis Ababa, Ethiopia"}</span>
+                    </div>
+                  </div>
+                  <Badge variant="status" className="ml-auto hidden sm:flex">
+                    <span className="relative flex h-2 w-2" aria-hidden="true">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald opacity-60" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald" />
+                    </span>
+                    {profile.availabilityLabel ||
+                      "Available for Full-Time SWE Roles"}
+                  </Badge>
+                </div>
+                {/* Mobile availability badge */}
+                <div className="mt-3 sm:hidden">
+                  <Badge variant="status">
+                    <span className="relative flex h-2 w-2" aria-hidden="true">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald opacity-60" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald" />
+                    </span>
+                    {profile.availabilityLabel ||
+                      "Available for Full-Time SWE Roles"}
+                  </Badge>
+                </div>
               </HeroEntranceItem>
 
               <HeroEntranceItem className="space-y-4">
