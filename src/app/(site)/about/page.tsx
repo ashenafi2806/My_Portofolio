@@ -228,8 +228,8 @@ export default async function AboutPage() {
           <StaggerGrid className="grid gap-4 sm:grid-cols-3">
             {certificates.map((cert) => (
               <StaggerItem key={cert.title}>
-                <div className="card-surface h-full rounded-2xl border border-line bg-card p-6">
-                  <div className="space-y-1.5">
+                <div className="card-surface group h-full rounded-2xl border border-line bg-card p-6 transition hover:border-emerald/50">
+                  <div className="flex h-full flex-col space-y-1.5">
                     <h3 className="text-sm font-semibold text-ink">
                       {cert.title}
                     </h3>
@@ -242,6 +242,32 @@ export default async function AboutPage() {
                       <p className="text-xs leading-relaxed text-muted">
                         {cert.description}
                       </p>
+                    )}
+                    {cert.link && (
+                      <div className="mt-auto pt-3">
+                        <a
+                          href={cert.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="focus-ring inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-2.5 py-1.5 font-mono text-xs text-muted transition hover:border-emerald hover:text-emerald"
+                        >
+                          <svg
+                            className="h-3 w-3"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                            />
+                          </svg>
+                          View Certificate
+                        </a>
+                      </div>
                     )}
                   </div>
                 </div>
