@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
 const PHRASES = [
@@ -40,9 +40,11 @@ export function TypewriterHeadline({ prefix }: { prefix: string }) {
         setDisplayed(displayed.slice(0, -1));
       }, 30);
     } else if (isDeleting && displayed.length === 0) {
-      // Move to next phrase
-      setIsDeleting(false);
-      setPhraseIndex((i) => (i + 1) % PHRASES.length);
+      // Brief pause, then move to next phrase inside callback to satisfy React 19 lint rules
+      timeout = setTimeout(() => {
+        setIsDeleting(false);
+        setPhraseIndex((i) => (i + 1) % PHRASES.length);
+      }, 220);
     }
 
     return () => clearTimeout(timeout);

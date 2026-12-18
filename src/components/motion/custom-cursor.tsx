@@ -6,7 +6,19 @@ import {
   useReducedMotion,
   useSpring,
 } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+const POINTER_FINE_QUERY = "(hover: hover) and (pointer: fine)";
+
+function subscribePointerFine(callback: () => void): () => void {
+  const mq = window.matchMedia(POINTER_FINE_QUERY);
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getPointerFineSnapshot(): boolean {
+  return window.matchMedia(POINTER_FINE_QUERY).matches;
+}
 
 /**
  * Emerald spring-lag cursor dot.
@@ -17,7 +29,12 @@ import { useEffect, useRef, useState } from "react";
  */
 export function CustomCursor() {
   const prefersReducedMotion = useReducedMotion();
-  const [enabled, setEnabled] = useState(false);
+  const pointerFine = useSyncExternalStore(
+    subscribePointerFine,
+    getPointerFineSnapshot,
+    () => false
+  );
+  const enabled = pointerFine && !prefersReducedMotion;
   const [hovered, setHovered] = useState(false);
   const [visible, setVisible] = useState(false);
 
@@ -29,15 +46,12 @@ export function CustomCursor() {
   const y = useSpring(my, springConfig);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
-    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
-    if (!mq.matches) return;
-    setEnabled(true);
+    if (!enabled) return;
 
     const onMove = (e: MouseEvent) => {
       mx.set(e.clientX);
       my.set(e.clientY);
-      if (!visible) setVisible(true);
+      setVisible((prev) => (prev ? prev : true));
     };
 
     const onOver = (e: MouseEvent) => {
@@ -62,9 +76,9 @@ export function CustomCursor() {
       document.removeEventListener("mouseleave", onLeave);
       document.removeEventListener("mouseenter", onEnter);
     };
-  }, [mx, my, prefersReducedMotion, visible]);
+  }, [enabled, mx, my]);
 
-  if (!enabled || prefersReducedMotion) return null;
+  if (!enabled) return null;
 
   return (
     <>
