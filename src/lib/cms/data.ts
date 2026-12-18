@@ -57,10 +57,12 @@ async function fetchSanity<T>(
   try {
     const raw = await client.fetch(query, params);
     if (!raw || (Array.isArray(raw) && raw.length === 0)) {
+      console.warn("[Sanity] Empty result for query, using fallback. Query:", query.slice(0, 80));
       return fallback;
     }
     const parsed = schema.safeParse(raw);
     if (!parsed.success) {
+      console.error("[Sanity] Schema parse failed:", JSON.stringify(parsed.error.issues.slice(0, 5)));
       return fallback;
     }
     return parsed.data;
