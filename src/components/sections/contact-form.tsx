@@ -26,9 +26,10 @@ export function ContactForm() {
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
-  const turnstileTheme = mounted && resolvedTheme === "light" ? "light" : "dark";
+  const turnstileTheme =
+    mounted && resolvedTheme === "light" ? "light" : "dark";
 
   const [status, setStatus] = useState<{
     type: "idle" | "success" | "error";
@@ -109,12 +110,12 @@ export function ContactForm() {
             htmlFor="contact-name"
             className="block font-mono text-xs uppercase text-muted"
           >
-            Your Name
+            Who are you
           </label>
           <input
             id="contact-name"
             type="text"
-            placeholder="Jane Doe"
+            placeholder="Your name"
             className="focus-ring w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald"
             {...register("name")}
           />
@@ -130,12 +131,12 @@ export function ContactForm() {
             htmlFor="contact-email"
             className="block font-mono text-xs uppercase text-muted"
           >
-            Email Address
+            Your email
           </label>
           <input
             id="contact-email"
             type="email"
-            placeholder="recruiter@company.com"
+            placeholder="you@company.com"
             className="focus-ring w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald"
             {...register("email")}
           />
@@ -152,12 +153,12 @@ export function ContactForm() {
           htmlFor="contact-subject"
           className="block font-mono text-xs uppercase text-muted"
         >
-          Subject
+          The role or project
         </label>
         <input
           id="contact-subject"
           type="text"
-          placeholder="Full-Stack Software Engineer Role"
+          placeholder="e.g. Full-Stack Engineer role / ERP project"
           className="focus-ring w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald"
           {...register("subject")}
         />
@@ -173,12 +174,12 @@ export function ContactForm() {
           htmlFor="contact-message"
           className="block font-mono text-xs uppercase text-muted"
         >
-          Message
+          The brief
         </label>
         <textarea
           id="contact-message"
           rows={5}
-          placeholder="Tell me about the team, role, or project..."
+          placeholder="Who it serves, what should feel better, and when you'd like to start..."
           className="focus-ring w-full rounded-lg border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-emerald"
           {...register("message")}
         />
@@ -252,7 +253,10 @@ export function ContactForm() {
             role="alert"
             className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
             <span>{status.text}</span>
           </motion.div>
         )}
