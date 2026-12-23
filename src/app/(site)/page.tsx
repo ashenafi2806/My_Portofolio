@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { TypewriterHeadline } from "@/components/motion/typewriter-headline";
+import { ServicesRow } from "@/components/sections/services-row";
 import { SkillBarsGroup } from "@/components/sections/skill-bars";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
@@ -158,11 +159,23 @@ export default async function HomePage() {
           </HeroEntrance>
         </section>
 
+        {/* WHAT I BUILD — Services Row */}
+        <Reveal>
+          <div className="mb-6">
+            <SectionHeader
+              index={1}
+              title="What I Build"
+              subtitle="Three domains, one working loop — from database schema to mobile UI"
+            />
+          </div>
+          <ServicesRow />
+        </Reveal>
+
         {/* FEATURED CASE STUDIES */}
         <section className="space-y-6">
           <Reveal>
             <SectionHeader
-              index={1}
+              index={2}
               title="Featured Case Studies"
               subtitle="Selected enterprise ERP, real-time backend, and AI product work"
               right={
@@ -272,7 +285,7 @@ export default async function HomePage() {
         {/* CORE TECHNICAL STACK */}
         <section className="space-y-6">
           <Reveal>
-            <SectionHeader index={2} title="Core Technical Stack" />
+            <SectionHeader index={3} title="Core Technical Stack" />
           </Reveal>
           <StaggerGrid className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {skills.map((group) => (
@@ -298,7 +311,7 @@ export default async function HomePage() {
                       className="font-mono text-xs font-bold tabular-nums text-emerald opacity-70 sm:text-sm"
                       aria-hidden="true"
                     >
-                      03&nbsp;/
+                      04&nbsp;/
                     </span>
                     <h2 className="text-lg font-bold text-ink">
                       Experience Snapshot
