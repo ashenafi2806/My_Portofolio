@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, JetBrains_Mono } from "next/font/google";
 import { CustomCursor } from "@/components/motion/custom-cursor";
+import { IntroCurtain } from "@/components/motion/intro-curtain";
 import { ScrollProgress } from "@/components/motion/scroll-progress";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import "./globals.css";
@@ -52,6 +53,7 @@ export default function RootLayout({
         className="min-h-full bg-canvas text-ink antialiased"
       >
         <ThemeProvider>
+          <IntroCurtain />
           <ScrollProgress />
           <CustomCursor />
           {children}
