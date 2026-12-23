@@ -52,25 +52,30 @@ export default async function HomePage() {
     >
       <div className="space-y-16 sm:space-y-24">
         {/* HERO: Staggered entrance finished in under 1 second */}
-        <section className="pt-2 sm:pt-4">
-          <HeroEntrance className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-            <div className="min-w-0 space-y-6 lg:col-span-7">
+        <section className="relative pt-2 sm:pt-4">
+          {/* Dot-grid background that fades out at bottom */}
+          <div
+            className="bg-dot-grid pointer-events-none absolute inset-0 -mx-4 -mt-10 opacity-40 [mask-image:linear-gradient(to_bottom,white_30%,transparent_90%)] sm:-mx-6 lg:-mx-8"
+            aria-hidden="true"
+          />
+          <HeroEntrance className="relative grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+            <div className="min-w-0 space-y-8 lg:col-span-7">
               <HeroEntranceItem>
                 {/* Avatar + name + availability badge */}
                 <div className="flex items-center gap-4">
                   {profile.avatarUrl ? (
-                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-emerald/40 ring-2 ring-emerald/10">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-emerald/50 shadow-lg shadow-emerald/10 ring-4 ring-emerald/10">
                       <Image
                         src={profile.avatarUrl}
                         alt={profile.fullName}
                         fill
-                        sizes="56px"
+                        sizes="64px"
                         className="object-cover"
                         priority
                       />
                     </div>
                   ) : (
-                    <div className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-emerald/40 bg-emerald-tint font-mono text-base font-bold text-emerald">
+                    <div className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-emerald/50 bg-emerald-tint font-mono text-lg font-bold text-emerald shadow-lg shadow-emerald/10 ring-4 ring-emerald/10">
                       AB
                     </div>
                   )}
@@ -108,15 +113,12 @@ export default async function HomePage() {
                 </div>
               </HeroEntranceItem>
 
-              <HeroEntranceItem className="space-y-4">
-                <p className="font-mono text-xs uppercase tracking-wider text-muted">
-                  {profile.roleEyebrow}
-                </p>
-                <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-5xl sm:leading-[1.08]">
+              <HeroEntranceItem className="space-y-5">
+                <h1 className="text-4xl font-bold tracking-tight text-ink sm:text-5xl sm:leading-[1.06] lg:text-6xl lg:leading-[1.04]">
                   <TypewriterHeadline prefix="I build" />
                 </h1>
                 {profile.subheadline && (
-                  <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+                  <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
                     {profile.subheadline}
                   </p>
                 )}
@@ -143,7 +145,14 @@ export default async function HomePage() {
             </div>
 
             <HeroEntranceItem className="min-w-0 lg:col-span-5">
-              <HeroSystemPanel />
+              {/* Radial emerald glow behind the panel */}
+              <div className="relative">
+                <div
+                  className="pointer-events-none absolute -inset-4 rounded-3xl bg-emerald/5 blur-2xl"
+                  aria-hidden="true"
+                />
+                <HeroSystemPanel />
+              </div>
             </HeroEntranceItem>
           </HeroEntrance>
         </section>
@@ -152,10 +161,16 @@ export default async function HomePage() {
         <section className="space-y-6">
           <Reveal>
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="space-y-1">
-                <h2 className="text-2xl font-bold tracking-tight text-ink">
-                  Featured Case Studies
-                </h2>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-5 w-1 rounded-full bg-emerald"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                    Featured Case Studies
+                  </h2>
+                </div>
                 <p className="text-sm text-muted">
                   Selected enterprise ERP, real-time backend, and AI product
                   work
@@ -266,9 +281,15 @@ export default async function HomePage() {
         {/* CORE TECHNICAL STACK */}
         <section className="space-y-6">
           <Reveal>
-            <h2 className="text-2xl font-bold tracking-tight text-ink">
-              Core Technical Stack
-            </h2>
+            <div className="flex items-center gap-2">
+              <span
+                className="h-5 w-1 rounded-full bg-emerald"
+                aria-hidden="true"
+              />
+              <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                Core Technical Stack
+              </h2>
+            </div>
           </Reveal>
           <StaggerGrid className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {skills.map((group) => (

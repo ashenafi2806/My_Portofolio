@@ -186,16 +186,28 @@ export default async function AboutPage() {
         {/* Experience Timeline */}
         <section className="space-y-4">
           <Reveal>
-            <h2 className="text-xl font-bold text-ink">Experience</h2>
+            <div className="flex items-center gap-2">
+              <span
+                className="h-5 w-1 rounded-full bg-emerald"
+                aria-hidden="true"
+              />
+              <h2 className="text-xl font-bold text-ink">Experience</h2>
+            </div>
           </Reveal>
           <ExperienceTimeline experiences={experiences} />
         </section>
         {/* Education */}
         <section className="space-y-4">
           <Reveal>
-            <h2 className="text-xl font-bold text-ink">
-              Education &amp; Training
-            </h2>
+            <div className="flex items-center gap-2">
+              <span
+                className="h-5 w-1 rounded-full bg-emerald"
+                aria-hidden="true"
+              />
+              <h2 className="text-xl font-bold text-ink">
+                Education &amp; Training
+              </h2>
+            </div>
           </Reveal>
           <StaggerGrid className="grid gap-4 sm:grid-cols-2">
             {education.map((edu) => (
@@ -223,7 +235,13 @@ export default async function AboutPage() {
         {/* Certificates */}
         <section className="space-y-4">
           <Reveal>
-            <h2 className="text-xl font-bold text-ink">Certificates</h2>
+            <div className="flex items-center gap-2">
+              <span
+                className="h-5 w-1 rounded-full bg-emerald"
+                aria-hidden="true"
+              />
+              <h2 className="text-xl font-bold text-ink">Certificates</h2>
+            </div>
           </Reveal>
           <StaggerGrid className="grid gap-4 sm:grid-cols-3">
             {certificates.map((cert) => (
