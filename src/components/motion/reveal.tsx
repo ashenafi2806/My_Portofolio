@@ -12,8 +12,8 @@ interface RevealProps {
 }
 
 /**
- * Once-per-element scroll reveal with IntersectionObserver + scroll-past safety
- * so tall mobile sections or anchor jumps never stay trapped at opacity 0.
+ * Once-per-element scroll reveal with IntersectionObserver, scroll safety,
+ * and a failsafe fallback timer so no element can stay trapped invisible.
  */
 export function Reveal({
   children,
@@ -32,38 +32,43 @@ export function Reveal({
     if (!el) return;
 
     const rect = el.getBoundingClientRect();
-    // Already in or above viewport on initial mount: keep visible immediately
-    if (rect.top <= window.innerHeight - 16) {
+    if (rect.top <= window.innerHeight + 40) {
       return;
     }
 
-    // Arm below-the-fold reveal once hydrated
     const raf = window.requestAnimationFrame(() => {
       setVisible(false);
       setArmed(true);
     });
 
+    const markVisible = () => {
+      setVisible(true);
+    };
+
     const revealIfEntered = () => {
       const r = el.getBoundingClientRect();
-      if (r.top <= window.innerHeight - 12) {
-        setVisible(true);
+      if (r.top <= window.innerHeight + 24) {
+        markVisible();
       }
     };
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setVisible(true);
+          markVisible();
           observer.disconnect();
         }
       },
-      { threshold: 0, rootMargin: "0px 0px -12px 0px" }
+      { threshold: 0, rootMargin: "0px 0px -8px 0px" }
     );
     observer.observe(el);
     window.addEventListener("scroll", revealIfEntered, { passive: true });
+    // Failsafe guarantee so programmatic jumps or fast renders never stay hidden
+    const safety = window.setTimeout(markVisible, 1600);
 
     return () => {
       window.cancelAnimationFrame(raf);
+      window.clearTimeout(safety);
       observer.disconnect();
       window.removeEventListener("scroll", revealIfEntered);
     };
@@ -96,6 +101,9 @@ export function Reveal({
   );
 }
 
+/**
+ * Hero container that never gates initial SSR opacity on Motion variant propagation.
+ */
 export function HeroEntrance({
   children,
   className,
@@ -103,46 +111,27 @@ export function HeroEntrance({
   children: ReactNode;
   className?: string;
 }) {
-  const prefersReducedMotion = useReducedMotion();
-  return (
-    <motion.div
-      initial={prefersReducedMotion ? false : "hidden"}
-      animate="visible"
-      variants={{
-        hidden: {},
-        visible: {
-          transition: {
-            staggerChildren: 0.08,
-          },
-        },
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 export function HeroEntranceItem({
   children,
+  delay = 0,
   className,
 }: {
   children: ReactNode;
+  delay?: number;
   className?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
   return (
     <motion.div
-      variants={{
-        hidden: prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: {
-            duration: prefersReducedMotion ? 0 : 0.42,
-            ease: [0.22, 1, 0.36, 1],
-          },
-        },
+      initial={prefersReducedMotion ? false : { opacity: 1, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: prefersReducedMotion ? 0 : 0.44,
+        delay: prefersReducedMotion ? 0 : delay,
+        ease: [0.22, 1, 0.36, 1],
       }}
       className={cn(className)}
     >

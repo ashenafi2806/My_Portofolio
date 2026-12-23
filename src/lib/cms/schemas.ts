@@ -15,7 +15,10 @@ export const galleryItemSchema = z.object({
 });
 
 export const projectSchema = z.object({
-  slug: z.string().min(1),
+  slug: z
+    .string()
+    .transform((value) => value.trim())
+    .pipe(z.string().min(1)),
   title: z.string().min(1),
   badge: z.string().nullable().optional(),
   category: projectCategorySchema,

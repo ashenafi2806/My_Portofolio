@@ -15,13 +15,11 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-md px-2.5 py-1 font-mono text-xs font-medium",
-        variant === "stack" &&
-          "border border-line bg-subtle text-muted",
-        variant === "subtle" &&
-          "border border-line bg-card text-muted",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-medium",
+        variant === "stack" && "border border-line bg-subtle text-muted",
+        variant === "subtle" && "border border-line bg-card text-muted",
         variant === "status" &&
-          "rounded-full border border-emerald/40 bg-emerald-tint px-3 text-emerald",
+          "border border-emerald/35 bg-emerald-tint text-emerald",
         className
       )}
     >

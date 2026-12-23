@@ -121,27 +121,27 @@ export function useScenePalette(): ScenePalette {
     () => true,
     () => false
   );
-  const isDark = mounted ? resolvedTheme !== "light" : true;
+  const isDark = mounted ? resolvedTheme === "dark" : false;
 
   return isDark
     ? {
         isDark: true,
         accent: "#10b981",
         accentSoft: "#34d399",
-        card: "#111114",
-        surface: "#18181b",
-        border: "#3f3f46",
-        muted: "#a1a1aa",
-        ink: "#fafafa",
+        card: "#161816",
+        surface: "#1e211e",
+        border: "#363b36",
+        muted: "#a39f95",
+        ink: "#f4f0e8",
       }
     : {
         isDark: false,
         accent: "#047857",
         accentSoft: "#059669",
-        card: "#d4d4d8",
-        surface: "#a1a1aa",
-        border: "#52525b",
-        muted: "#52525b",
-        ink: "#09090b",
+        card: "#e7dfd1",
+        surface: "#d9cfbe",
+        border: "#78716c",
+        muted: "#5c564d",
+        ink: "#181512",
       };
 }

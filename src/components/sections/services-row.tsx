@@ -1,219 +1,181 @@
-"use client";
-
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { Check, Layers, Server, Smartphone } from "lucide-react";
+import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
 
-const SERVICES = [
+interface ServiceScope {
+  index: string;
+  eyebrow: string;
+  title: string;
+  summary: string;
+  tone: "anchor" | "card" | "band";
+  bullets: string[];
+  icon: typeof Server;
+}
+
+const SCOPES: ServiceScope[] = [
   {
-    id: "erp",
-    index: "01",
-    label: "ERP & APIs",
-    title: "Role-Based ERP & Real-Time Backends",
-    description:
-      "Modular NestJS and Node.js REST APIs with JWT RBAC, Redis caching, Socket.IO real-time events, and Prisma/MySQL data layers — built for factory floors, schools, and enterprise workflows.",
-    capabilities: [
-      "Modular REST API architecture",
-      "JWT authentication & RBAC",
-      "Redis caching & queue",
-      "Real-time Socket.IO events",
-      "Prisma + MySQL / MariaDB",
+    index: "01 / 03",
+    eyebrow: "Backend · ERP",
+    title: "Role-Based ERP & APIs",
+    summary:
+      "Modular NestJS and Node.js services built for real factory floors, schools, and multi-department operations.",
+    tone: "anchor",
+    icon: Server,
+    bullets: [
+      "Modular REST & Graph APIs",
+      "JWT RBAC & session guards",
+      "Prisma ORM + MySQL schemas",
+      "Redis caching & Socket.IO sync",
     ],
-    icon: (
-      <svg
-        className="h-5 w-5"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth={1.75}
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M5.25 14.25h13.5m-13.5 0a3 3 0 01-3-3m3 3a3 3 0 100 6h13.5a3 3 0 100-6m-16.5-3a3 3 0 013-3h13.5a3 3 0 013 3m-19.5 0a4.5 4.5 0 01.9-2.7L5.737 5.1a3.375 3.375 0 012.7-1.35h7.126c1.062 0 2.062.5 2.7 1.35l2.587 3.45a4.5 4.5 0 01.9 2.7m0 0a3 3 0 01-3 3m0 3h.008v.008h-.008v-.008zm0-6h.008v.008h-.008v-.008zm-3 6h.008v.008h-.008v-.008zm0-6h.008v.008h-.008v-.008z"
-        />
-      </svg>
-    ),
   },
   {
-    id: "web",
-    index: "02",
-    label: "Next.js Web",
-    title: "High-Craft React & Next.js Frontends",
-    description:
-      "Accessible component systems with Next.js App Router, React 19, TypeScript, Tailwind CSS, and RTK Query — from AI content tools to multi-step application portals.",
-    capabilities: [
+    index: "02 / 03",
+    eyebrow: "Web · Full-Stack",
+    title: "Next.js Web Systems",
+    summary:
+      "Accessible TypeScript and React 19 interfaces that balance high editorial polish with clean server data boundaries.",
+    tone: "card",
+    icon: Layers,
+    bullets: [
       "Next.js App Router & RSC",
-      "React 19 + TypeScript",
       "Tailwind CSS design systems",
       "Redux Toolkit / RTK Query",
-      "Radix UI + accessibility",
+      "Headless CMS & form security",
     ],
-    icon: (
-      <svg
-        className="h-5 w-5"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth={1.75}
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0H3"
-        />
-      </svg>
-    ),
   },
   {
-    id: "mobile",
-    index: "03",
-    label: "Flutter Mobile",
-    title: "Cross-Platform Mobile Operations",
-    description:
-      "Production-grade Flutter apps with Firebase Auth, Cloud Firestore Security Rules, and Material 3 — built for factory floor operations, QA inspections, and role-scoped mobile workflows.",
-    capabilities: [
-      "Flutter + Dart (Android & iOS)",
-      "Firebase Auth & Firestore",
-      "Material 3 design system",
-      "Role-based access control",
-      "Offline-ready state management",
+    index: "03 / 03",
+    eyebrow: "Mobile · Flutter",
+    title: "Flutter Companion Apps",
+    summary:
+      "Cross-platform iOS & Android apps engineered for field inspections, inventory checks, and role-scoped sync.",
+    tone: "band",
+    icon: Smartphone,
+    bullets: [
+      "Flutter & Dart (Android / iOS)",
+      "Firebase Auth & Firestore rules",
+      "Material 3 responsive workflows",
+      "Resilient offline-first sync",
     ],
-    icon: (
-      <svg
-        className="h-5 w-5"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth={1.75}
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"
-        />
-      </svg>
-    ),
   },
-] as const;
+];
 
-type ServiceId = (typeof SERVICES)[number]["id"];
+const SECONDARY_NOTES = [
+  {
+    label: "Schema-First Delivery",
+    detail: "Clear entity boundaries before UI polish.",
+  },
+  {
+    label: "AI Product Integration",
+    detail: "Prompt pipelines that raise creative output measurably.",
+  },
+  {
+    label: "700+ DSA Foundation",
+    detail: "Strong algorithmic rigor for scalable data structures.",
+  },
+];
 
+/**
+ * Editorial 3-column capabilities showcase anchored by an inverted forest-obsidian lead card.
+ */
 export function ServicesRow() {
-  const [active, setActive] = useState<ServiceId>("erp");
-  const prefersReducedMotion = useReducedMotion();
-  const current = SERVICES.find((s) => s.id === active)!;
-
   return (
-    <section className="space-y-6">
-      {/* Tab selectors */}
-      <div className="grid grid-cols-3 overflow-hidden rounded-2xl border border-line bg-card">
-        {SERVICES.map((service) => {
-          const isActive = service.id === active;
+    <div className="space-y-6">
+      <div className="grid gap-5 lg:grid-cols-3">
+        {SCOPES.map((scope, idx) => {
+          const Icon = scope.icon;
+          const isAnchor = scope.tone === "anchor";
           return (
-            <button
-              key={service.id}
-              type="button"
-              onClick={() => setActive(service.id)}
+            <Reveal
+              key={scope.index}
+              delay={idx * 0.06}
               className={cn(
-                "focus-ring group relative flex flex-col gap-2 border-r border-line p-5 text-left transition last:border-r-0 sm:p-6",
-                isActive ? "bg-subtle" : "hover:bg-subtle/60",
+                "flex h-full flex-col justify-between rounded-3xl p-7 sm:p-8",
+                isAnchor &&
+                  "bg-anchor text-on-anchor border border-line-anchor",
+                scope.tone === "card" &&
+                  "bg-card text-ink border border-line card-surface",
+                scope.tone === "band" &&
+                  "bg-band text-ink border border-line"
               )}
             >
-              {/* Active indicator bar at top */}
-              {isActive && (
-                <motion.div
-                  layoutId="service-active-bar"
-                  className="absolute inset-x-0 top-0 h-[2px] bg-emerald"
-                  transition={
-                    prefersReducedMotion
-                      ? { duration: 0 }
-                      : { type: "spring", stiffness: 400, damping: 30 }
-                  }
-                />
-              )}
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-lg transition",
-                    isActive
-                      ? "bg-emerald text-on-emerald"
-                      : "bg-subtle text-muted group-hover:bg-emerald/10 group-hover:text-emerald",
-                  )}
-                >
-                  {service.icon}
-                </span>
-                <span className="font-mono text-xs text-muted opacity-60">
-                  {service.index}
-                </span>
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <span
+                    className={cn(
+                      "inline-flex h-11 w-11 items-center justify-center rounded-2xl border",
+                      isAnchor
+                        ? "border-line-anchor bg-canvas/5 text-emerald"
+                        : "border-line bg-subtle text-emerald"
+                    )}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span
+                    className={cn(
+                      "font-mono text-xs tabular-nums",
+                      isAnchor ? "text-muted-anchor" : "text-muted"
+                    )}
+                  >
+                    {scope.index}
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-emerald">
+                    {scope.eyebrow}
+                  </p>
+                  <h3 className="font-display text-2xl font-bold tracking-tight sm:text-[26px]">
+                    {scope.title}
+                  </h3>
+                  <p
+                    className={cn(
+                      "text-sm leading-relaxed",
+                      isAnchor ? "text-muted-anchor" : "text-muted"
+                    )}
+                  >
+                    {scope.summary}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p
-                  className={cn(
-                    "text-sm font-semibold transition",
-                    isActive ? "text-ink" : "text-muted group-hover:text-ink",
-                  )}
-                >
-                  {service.label}
-                </p>
-              </div>
-            </button>
+
+              <ul
+                className={cn(
+                  "mt-8 space-y-2.5 border-t pt-6 text-sm",
+                  isAnchor ? "border-line-anchor text-on-anchor/90" : "border-line text-ink/90"
+                )}
+              >
+                {scope.bullets.map((bullet) => (
+                  <li key={bullet} className="flex items-center gap-2.5">
+                    <Check
+                      className="h-4 w-4 shrink-0 text-emerald"
+                      aria-hidden="true"
+                    />
+                    <span>{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
           );
         })}
       </div>
 
-      {/* Detail panel */}
-      <div className="overflow-hidden rounded-2xl border border-line bg-card">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={current.id}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -8 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="grid gap-6 p-6 sm:p-8 lg:grid-cols-12"
+      {/* Subtle Secondary Engineering Rhythm Bar */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {SECONDARY_NOTES.map((note) => (
+          <div
+            key={note.label}
+            className="rounded-2xl border border-line bg-card px-5 py-4 card-surface"
           >
-            {/* Left — title + description */}
-            <div className="space-y-4 lg:col-span-7">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald text-on-emerald">
-                  {current.icon}
-                </span>
-                <span className="font-mono text-xs text-muted">
-                  {current.index} / 03
-                </span>
-              </div>
-              <h3 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
-                {current.title}
-              </h3>
-              <p className="text-sm leading-relaxed text-muted sm:text-base">
-                {current.description}
-              </p>
-            </div>
-
-            {/* Right — capabilities list */}
-            <div className="lg:col-span-5">
-              <p className="mb-3 font-mono text-xs font-bold uppercase tracking-wider text-emerald">
-                Capabilities
-              </p>
-              <ul className="space-y-2">
-                {current.capabilities.map((cap) => (
-                  <li
-                    key={cap}
-                    className="flex items-center gap-2.5 text-sm text-muted"
-                  >
-                    <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald"
-                      aria-hidden="true"
-                    />
-                    {cap}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </motion.div>
-        </AnimatePresence>
+            <p className="font-display text-sm font-bold text-ink">
+              {note.label}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              {note.detail}
+            </p>
+          </div>
+        ))}
       </div>
-    </section>
+    </div>
   );
 }

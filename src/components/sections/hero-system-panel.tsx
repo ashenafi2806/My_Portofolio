@@ -1,163 +1,180 @@
 "use client";
 
-import { Cpu, Layers, Smartphone, Terminal } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
-import { AnimatedCounter } from "@/components/motion/animated-counter";
-import type { HeroTabMode } from "@/components/three/hero-core-canvas";
 import { HeroSceneWrapper } from "@/components/three/hero-scene-wrapper";
+import type { HeroTabMode } from "@/components/three/hero-core-canvas";
 import { cn } from "@/lib/utils";
 
-const FOCUS_TABS = [
+interface ArchitectureTrack {
+  id: HeroTabMode;
+  index: string;
+  label: string;
+  heading: string;
+  summary: string;
+  deliverable: string;
+  stack: string[];
+}
+
+const ARCHITECTURE_TRACKS: ArchitectureTrack[] = [
   {
-    id: "backend",
+    id: "erp",
+    index: "01",
     label: "ERP & APIs",
-    icon: Cpu,
-    title: "Role-Based ERP & Real-Time Backends",
-    stack: ["NestJS", "Node.js", "TypeScript", "Prisma", "MySQL", "Redis", "Socket.IO"],
-    highlight: "Textile ERP + AlFerid Hifz Systems",
-    detail:
-      "Modular REST APIs, JWT RBAC guards, Redis caching, Telegram & payment integrations.",
+    heading: "Modular Backends & RBAC Workflows",
+    summary:
+      "Multi-role NestJS and Express services backed by Prisma, MySQL, Redis queues, and real-time Socket.IO event synchronization.",
+    deliverable: "Textile ERP Ecosystem · AlFerid Hifz System",
+    stack: ["NestJS", "TypeScript", "Prisma", "MySQL", "Redis", "Socket.IO"],
   },
   {
     id: "web",
+    index: "02",
     label: "Next.js Web",
-    icon: Layers,
-    title: "High-Craft React & Next.js Frontends",
-    stack: ["Next.js", "React 19", "TypeScript", "Tailwind CSS", "Redux Toolkit", "Radix UI"],
-    highlight: "Social Spark (-2 min/post · +30% output)",
-    detail:
-      "Accessible component systems, RTK Query caching, schema-validated multi-step workflows.",
+    heading: "Fast App Router Surfaces & Content Engines",
+    summary:
+      "Server-rendered React 19 interfaces, structured Sanity CMS workflows, accessible UI systems, and predictable API state.",
+    deliverable: "Social Spark · Medical Device ERP Portal",
+    stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Redux Toolkit"],
   },
   {
     id: "mobile",
-    label: "Flutter",
-    icon: Smartphone,
-    title: "Cross-Platform Mobile Operations",
-    stack: ["Flutter", "Dart", "Firebase Auth", "Cloud Firestore", "Material 3"],
-    highlight: "Textile Operations Floor App",
-    detail:
-      "Production, inventory & QA mobile workflows backed by Firestore Security Rules.",
+    index: "03",
+    label: "Flutter Mobile",
+    heading: "Cross-Platform Operations on the Ground",
+    summary:
+      "Production-oriented Flutter workflows connecting field QA, inventory checkpoints, and attendance tracking via Firebase rules.",
+    deliverable: "Textile Factory Companion App",
+    stack: ["Flutter", "Dart", "Firebase Auth", "Cloud Firestore"],
   },
-] as const;
+];
 
+/**
+ * Interactive 3D System Core console placed cleanly inside an editorial stage.
+ * Zero boxed metric grids or nested pill overload.
+ */
 export function HeroSystemPanel() {
-  const [activeId, setActiveId] =
-    useState<(typeof FOCUS_TABS)[number]["id"]>("backend");
-  const current =
-    FOCUS_TABS.find((t) => t.id === activeId) ?? FOCUS_TABS[0];
-  const sceneMode: HeroTabMode = activeId === "backend" ? "erp" : activeId;
+  const [activeTab, setActiveTab] = useState<HeroTabMode>("erp");
+
+  const active =
+    ARCHITECTURE_TRACKS.find((track) => track.id === activeTab) ??
+    ARCHITECTURE_TRACKS[0];
 
   return (
-    <div className="card-surface overflow-hidden rounded-2xl border border-line bg-card">
-      {/* Top Metrics Strip separated by hairline dividers (no nested bordered boxes) */}
-      <div className="grid grid-cols-3 divide-x divide-line border-b border-line">
-        <div className="min-w-0 px-3 py-4 sm:px-4">
-          <div className="font-mono text-lg font-bold text-emerald sm:text-xl">
-            <AnimatedCounter to={700} suffix="+" />
+    <div className="grid items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
+      {/* Domain Selector & Architectural Notes */}
+      <div className="flex flex-col justify-between gap-6 lg:col-span-5">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
+            <span>Architecture Focus</span>
+            <span className="text-emerald">03 Domains</span>
           </div>
-          <div className="mt-1 font-mono text-xs text-muted">DSA Solved</div>
-        </div>
-        <div className="min-w-0 px-3 py-4 sm:px-4">
-          <div className="font-mono text-lg font-bold text-ink sm:text-xl">
-            <AnimatedCounter to={6} />
+
+          <div
+            role="tablist"
+            aria-label="Engineering architecture domains"
+            className="divide-y divide-line border-y border-line"
+          >
+            {ARCHITECTURE_TRACKS.map((track) => {
+              const isSelected = track.id === activeTab;
+              return (
+                <button
+                  key={track.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveTab(track.id)}
+                  className={cn(
+                    "focus-ring group relative flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left transition",
+                    isSelected ? "text-ink" : "text-muted hover:text-ink"
+                  )}
+                >
+                  <div className="flex items-baseline gap-4">
+                    <span
+                      className={cn(
+                        "font-mono text-xs tabular-nums transition",
+                        isSelected ? "text-emerald" : "text-muted"
+                      )}
+                    >
+                      {track.index}
+                    </span>
+                    <span className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+                      {track.label}
+                    </span>
+                  </div>
+                  <ArrowUpRight
+                    className={cn(
+                      "h-4 w-4 shrink-0 transition",
+                      isSelected
+                        ? "translate-x-0.5 -translate-y-0.5 text-emerald"
+                        : "opacity-40 group-hover:opacity-100"
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })}
           </div>
-          <div className="mt-1 font-mono text-xs text-muted">Shipped Apps</div>
         </div>
-        <div className="min-w-0 px-3 py-4 sm:px-4">
-          <div className="font-mono text-lg font-bold text-ink sm:text-xl">
-            <AnimatedCounter to={30} prefix="+" suffix="%" />
+
+        {/* Active Domain Context */}
+        <motion.div
+          key={active.id}
+          initial={false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="space-y-4 rounded-2xl bg-card p-6 card-surface"
+        >
+          <div className="space-y-1.5">
+            <h3 className="font-display text-lg font-bold tracking-tight text-ink">
+              {active.heading}
+            </h3>
+            <p className="text-sm leading-relaxed text-muted">
+              {active.summary}
+            </p>
           </div>
-          <div className="mt-1 font-mono text-xs text-muted">AI Lift</div>
-        </div>
+
+          <div className="border-t border-line pt-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+              Applied In
+            </p>
+            <p className="mt-1 font-mono text-xs font-medium text-emerald">
+              {active.deliverable}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {active.stack.map((tech) => (
+              <span
+                key={tech}
+                className="rounded-full bg-subtle px-2.5 py-1 font-mono text-[11px] text-muted"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
+        </motion.div>
       </div>
 
-      {/* Morphing System Core WebGL / Fallback Stage */}
-      <HeroSceneWrapper activeTab={sceneMode} />
-
-      {/* System Focus Panel */}
-      <div className="space-y-4 p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted">
-            <Terminal className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
-            <span>system.focus</span>
+      {/* Tactile Borderless WebGL / Schematic Stage */}
+      <div className="relative flex min-h-[290px] flex-col justify-between overflow-hidden rounded-3xl border border-line bg-card p-6 card-surface sm:min-h-[360px] lg:col-span-7">
+        <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+          <span className="inline-flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald" aria-hidden="true" />
+            <span>system.core::{active.id}</span>
           </span>
-          <span className="font-mono text-xs text-muted">03 domains</span>
+          <span className="hidden sm:inline">Interactive topology</span>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Engineering focus areas"
-          className="flex flex-wrap gap-1.5 rounded-lg bg-subtle p-1"
-        >
-          {FOCUS_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = tab.id === activeId;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => setActiveId(tab.id)}
-                className={cn(
-                  "focus-ring relative inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 font-mono text-xs transition",
-                  isSelected
-                    ? "font-semibold text-on-emerald"
-                    : "text-muted hover:text-ink"
-                )}
-              >
-                {isSelected && (
-                  <motion.span
-                    layoutId="hero-focus-pill"
-                    transition={{
-                      type: "spring",
-                      stiffness: 420,
-                      damping: 32,
-                    }}
-                    className="absolute inset-0 rounded-md bg-emerald"
-                  />
-                )}
-                <Icon
-                  className="relative z-10 h-3.5 w-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
+        <div className="relative my-4 h-56 w-full sm:h-68">
+          <HeroSceneWrapper activeTab={activeTab} />
         </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={current.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
-            className="space-y-2.5 pt-1"
-          >
-            <div className="text-sm font-semibold text-ink">
-              {current.title}
-            </div>
-            <p className="text-sm leading-relaxed text-muted">
-              {current.detail}
-            </p>
-            <div className="font-mono text-xs font-medium text-emerald">
-              → {current.highlight}
-            </div>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {current.stack.map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-md bg-subtle px-2.5 py-1 font-mono text-xs text-muted"
-                >
-                  {tech}
-                </span>
-              ))}
-            </div>
-          </motion.div>
-        </AnimatePresence>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 font-mono text-[11px] text-muted">
+          <span>Clients → Gateway → Core Services → Storage</span>
+          <span className="text-emerald">WebGL · Reduced-Motion Safe</span>
+        </div>
       </div>
     </div>
   );

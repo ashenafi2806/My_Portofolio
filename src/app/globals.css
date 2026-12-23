@@ -3,26 +3,36 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #fafafa;
-  --bg-card: #ffffff;
-  --bg-subtle: #f4f4f5;
-  --border-default: #e4e4e7;
-  --text-primary: #09090b;
-  --text-muted: #52525b;
+  --bg-canvas: #faf7f1;
+  --bg-band: #f2ece1;
+  --bg-card: #fffdf9;
+  --bg-subtle: #ede6d8;
+  --bg-anchor: #1e221d;
+  --text-on-anchor: #f7f3eb;
+  --text-muted-on-anchor: #b8b2a6;
+  --border-on-anchor: #323930;
+  --border-default: #e1d9ca;
+  --text-primary: #181512;
+  --text-muted: #5c564d;
   --accent-emerald: #047857;
   --accent-emerald-hover: #065f46;
   --accent-tint: rgba(4, 120, 87, 0.09);
   --text-on-accent: #ffffff;
-  --card-shadow: 0 1px 2px rgba(9, 9, 11, 0.04), 0 4px 12px rgba(9, 9, 11, 0.03);
+  --card-shadow: 0 1px 2px rgba(24, 21, 18, 0.04), 0 8px 24px rgba(24, 21, 18, 0.03);
 }
 
 .dark {
-  --bg-canvas: #09090b;
-  --bg-card: #111114;
-  --bg-subtle: #18181b;
-  --border-default: #27272a;
-  --text-primary: #fafafa;
-  --text-muted: #a1a1aa;
+  --bg-canvas: #0b0c0b;
+  --bg-band: #121412;
+  --bg-card: #161816;
+  --bg-subtle: #1e211e;
+  --bg-anchor: #141f19;
+  --text-on-anchor: #f5f2eb;
+  --text-muted-on-anchor: #a7b0aa;
+  --border-on-anchor: #25382e;
+  --border-default: #262a26;
+  --text-primary: #f4f0e8;
+  --text-muted: #a39f95;
   --accent-emerald: #10b981;
   --accent-emerald-hover: #34d399;
   --accent-tint: rgba(16, 185, 129, 0.14);
@@ -32,8 +42,13 @@
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
+  --color-band: var(--bg-band);
   --color-card: var(--bg-card);
   --color-subtle: var(--bg-subtle);
+  --color-anchor: var(--bg-anchor);
+  --color-on-anchor: var(--text-on-anchor);
+  --color-muted-anchor: var(--text-muted-on-anchor);
+  --color-line-anchor: var(--border-on-anchor);
   --color-line: var(--border-default);
   --color-ink: var(--text-primary);
   --color-muted: var(--text-muted);
@@ -42,6 +57,8 @@
   --color-emerald-tint: var(--accent-tint);
   --color-on-emerald: var(--text-on-accent);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, Cambria, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -76,7 +93,7 @@ body {
 
 .bg-dot-grid {
   background-image: radial-gradient(
-    color-mix(in srgb, var(--border-default) 65%, transparent) 1px,
+    color-mix(in srgb, var(--border-default) 70%, transparent) 1px,
     transparent 1px
   );
   background-size: 24px 24px;
@@ -103,6 +120,25 @@ body {
 
 .spotlight-surface:hover::before {
   opacity: 1;
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  animation: marquee-scroll 34s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
 }
 
 /* View Transitions API (progressive enhancement with plain fade fallback) */

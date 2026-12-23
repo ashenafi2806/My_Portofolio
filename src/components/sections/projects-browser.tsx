@@ -149,7 +149,7 @@ export function ProjectsBrowser({ projects }: ProjectsBrowserProps) {
               aria-selected={isActive}
               onClick={() => setActive(cat.id)}
               className={cn(
-                "focus-ring relative inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition sm:text-sm",
+                "focus-ring relative inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition sm:text-sm",
                 isActive
                   ? "border-emerald font-semibold text-on-emerald"
                   : "border-line bg-card text-muted hover:border-emerald/60 hover:text-ink",
@@ -163,7 +163,7 @@ export function ProjectsBrowser({ projects }: ProjectsBrowserProps) {
                       ? { duration: 0 }
                       : { type: "spring", stiffness: 420, damping: 32 }
                   }
-                  className="absolute inset-0 rounded-[7px] bg-emerald"
+                  className="absolute inset-0 rounded-full bg-emerald"
                 />
               )}
               <span className="relative z-10 shrink-0">{cat.icon}</span>
@@ -214,7 +214,7 @@ export function ProjectsBrowser({ projects }: ProjectsBrowserProps) {
           layout={!prefersReducedMotion}
           className="grid gap-6 md:grid-cols-2"
         >
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence initial={false} mode="popLayout">
             {filtered.map((project) => (
               <motion.div
                 key={project.slug}

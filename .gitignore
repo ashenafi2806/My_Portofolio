@@ -40,3 +40,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local agent & impeccable design tooling
+/.agent/
+/.agents/
+/.impeccable/
+/.github/agents/
+/.github/hooks/
+/.github/skills/

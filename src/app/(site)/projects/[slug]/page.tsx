@@ -71,16 +71,16 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
       }}
       default="none"
     >
-      <article className="space-y-12">
+      <article className="mx-auto max-w-7xl space-y-12 px-5 py-10 sm:px-8 sm:py-16 lg:px-12">
         {/* Header */}
         <Reveal>
-          <header className="space-y-4">
+          <header className="space-y-5 border-b border-line pb-10">
             <Link
               href="/projects"
               transitionTypes={["nav-back"]}
-              className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-medium text-muted transition hover:text-ink"
+              className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-4 py-1.5 text-xs font-medium text-muted transition hover:border-emerald hover:text-ink"
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Back to All Projects</span>
             </Link>
 
@@ -99,11 +99,11 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
               share="morph"
               default="none"
             >
-              <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              <h1 className="max-w-4xl font-display text-3xl font-bold tracking-[-0.04em] leading-[0.98] text-ink sm:text-5xl lg:text-6xl">
                 {project.title}
               </h1>
             </ViewTransition>
-          <p className="max-w-3xl text-base leading-relaxed text-muted">
+          <p className="max-w-3xl text-base leading-relaxed text-muted sm:text-lg">
             {project.summary}
           </p>
 
@@ -341,33 +341,39 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
             </ul>
           </div>
 
-          {project.modules && project.modules.length > 0 && (
-            <div className="card-surface space-y-3 rounded-2xl border border-line bg-card p-6">
-              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
-                Modules &amp; Highlights
-              </h3>
-              <div className="flex flex-wrap gap-1.5">
-                {project.modules.map((mod) => (
-                  <Badge key={mod}>{mod}</Badge>
-                ))}
+          {project.modules &&
+            project.modules.filter((m) => m.trim().length > 0).length > 0 && (
+              <div className="card-surface space-y-3 rounded-2xl border border-line bg-card p-6">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
+                  Modules &amp; Highlights
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {project.modules
+                    .filter((m) => m.trim().length > 0)
+                    .map((mod) => (
+                      <Badge key={mod}>{mod}</Badge>
+                    ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {project.stack && project.stack.length > 0 && (
-            <div className="card-surface space-y-3 rounded-2xl border border-line bg-card p-6">
-              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
-                Tech Stack
-              </h3>
-              <div className="flex flex-wrap gap-1.5">
-                {project.stack.map((tech) => (
-                  <Badge key={tech} variant="subtle">
-                    {tech}
-                  </Badge>
-                ))}
+          {project.stack &&
+            project.stack.filter((t) => t.trim().length > 0).length > 0 && (
+              <div className="card-surface space-y-3 rounded-2xl border border-line bg-card p-6">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
+                  Tech Stack
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {project.stack
+                    .filter((t) => t.trim().length > 0)
+                    .map((tech) => (
+                      <Badge key={tech} variant="subtle">
+                        {tech}
+                      </Badge>
+                    ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
         </aside>
       </div>
 

@@ -206,7 +206,7 @@ export function HeroSceneWrapper({ activeTab }: { activeTab: HeroTabMode }) {
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       aria-hidden="true"
-      className="relative h-44 w-full overflow-hidden border-b border-line bg-subtle/50 sm:h-48"
+      className="relative h-full min-h-48 w-full overflow-hidden rounded-2xl bg-subtle/40"
     >
       {ready && supported ? (
         <HeroCoreCanvas

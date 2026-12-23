@@ -85,10 +85,11 @@ export async function getProjects(): Promise<Project[]> {
 
 export async function getProjectBySlug(slug: string): Promise<Project | null> {
   "use cache";
-  cacheTag("projects", `project:${slug}`);
+  const cleanSlug = decodeURIComponent(slug).trim();
+  cacheTag("projects", `project:${cleanSlug}`);
   cacheLife("max");
 
-  const seedMatch = SEED_PROJECTS.find((p) => p.slug === slug) ?? null;
+  const seedMatch = SEED_PROJECTS.find((p) => p.slug === cleanSlug) ?? null;
 
   if (!isSanityConfigured || !sanityClient) {
     return seedMatch;
@@ -104,10 +105,14 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
   const client = isDraft && sanityPreviewClient ? sanityPreviewClient : sanityClient;
 
   try {
-    const raw = await client.fetch(PROJECT_BY_SLUG_QUERY, { slug });
-    if (!raw) return seedMatch;
-    const parsed = projectSchema.safeParse(raw);
-    return parsed.success ? parsed.data : seedMatch;
+    const raw = await client.fetch(PROJECT_BY_SLUG_QUERY, { slug: cleanSlug });
+    if (raw) {
+      const parsed = projectSchema.safeParse(raw);
+      if (parsed.success) return parsed.data;
+    }
+    // Fallback if a CMS slug contains stray whitespace (handled cleanly by projectSchema trim)
+    const allProjects = await getProjects();
+    return allProjects.find((p) => p.slug === cleanSlug) ?? seedMatch;
   } catch {
     return seedMatch;
   }
