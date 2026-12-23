@@ -135,8 +135,28 @@ body {
   animation: marquee-scroll 34s linear infinite;
 }
 
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-hero-float-slow {
+  animation: hero-float 5.5s ease-in-out infinite;
+}
+
+.animate-hero-float-delayed {
+  animation: hero-float 6.2s ease-in-out 0.8s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
+  .animate-marquee,
+  .animate-hero-float-slow,
+  .animate-hero-float-delayed {
     animation: none;
   }
 }

@@ -5,6 +5,8 @@ import {
   Inter_Tight,
   JetBrains_Mono,
 } from "next/font/google";
+import { Suspense } from "react";
+import { IntroCurtain } from "@/components/motion/intro-curtain";
 import { ScrollProgress } from "@/components/motion/scroll-progress";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import "./globals.css";
@@ -69,6 +71,9 @@ export default function RootLayout({
         className="min-h-full bg-canvas text-ink antialiased"
       >
         <ThemeProvider>
+          <Suspense fallback={null}>
+            <IntroCurtain />
+          </Suspense>
           <ScrollProgress />
           {children}
         </ThemeProvider>

@@ -113,16 +113,16 @@ export default async function HomePage() {
             {/* Oversized Monumental Opening Display */}
             <HeroEntranceItem delay={0.08} className="mt-8 sm:mt-12">
               <div className="relative">
-                {/* Floating architectural tags on desktop — subtle craft signature */}
+                {/* Floating architectural tags on desktop — gentle atmospheric drift */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-5 right-6 hidden -rotate-3 rounded-xl border border-line bg-card px-3 py-1.5 font-mono text-[11px] text-muted card-surface lg:inline-flex"
+                  className="animate-hero-float-slow pointer-events-none absolute -top-5 right-6 hidden -rotate-3 rounded-xl border border-line bg-card px-3 py-1.5 font-mono text-[11px] text-muted card-surface lg:inline-flex"
                 >
                   erp-core.ts
                 </span>
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-4 right-12 hidden rotate-2 rounded-xl border border-line bg-card px-3 py-1.5 font-mono text-[11px] text-emerald card-surface xl:inline-flex"
+                  className="animate-hero-float-delayed pointer-events-none absolute -bottom-4 right-12 hidden rotate-2 rounded-xl border border-line bg-card px-3 py-1.5 font-mono text-[11px] text-emerald card-surface xl:inline-flex"
                 >
                   flutter/qa_ops.dart
                 </span>
