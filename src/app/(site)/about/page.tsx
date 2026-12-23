@@ -7,6 +7,7 @@ import { Reveal, StaggerGrid, StaggerItem } from "@/components/motion/reveal";
 import { ExperienceTimeline } from "@/components/sections/experience-timeline";
 import { GitHubContributions } from "@/components/sections/github-contributions";
 import { CopyEmailButton } from "@/components/ui/copy-email-button";
+import { SectionHeader } from "@/components/ui/section-header";
 import {
   getCertificates,
   getEducation,
@@ -186,28 +187,14 @@ export default async function AboutPage() {
         {/* Experience Timeline */}
         <section className="space-y-4">
           <Reveal>
-            <div className="flex items-center gap-2">
-              <span
-                className="h-5 w-1 rounded-full bg-emerald"
-                aria-hidden="true"
-              />
-              <h2 className="text-xl font-bold text-ink">Experience</h2>
-            </div>
+            <SectionHeader index={1} title="Experience" />
           </Reveal>
           <ExperienceTimeline experiences={experiences} />
         </section>
         {/* Education */}
         <section className="space-y-4">
           <Reveal>
-            <div className="flex items-center gap-2">
-              <span
-                className="h-5 w-1 rounded-full bg-emerald"
-                aria-hidden="true"
-              />
-              <h2 className="text-xl font-bold text-ink">
-                Education &amp; Training
-              </h2>
-            </div>
+            <SectionHeader index={2} title="Education &amp; Training" />
           </Reveal>
           <StaggerGrid className="grid gap-4 sm:grid-cols-2">
             {education.map((edu) => (
@@ -235,13 +222,7 @@ export default async function AboutPage() {
         {/* Certificates */}
         <section className="space-y-4">
           <Reveal>
-            <div className="flex items-center gap-2">
-              <span
-                className="h-5 w-1 rounded-full bg-emerald"
-                aria-hidden="true"
-              />
-              <h2 className="text-xl font-bold text-ink">Certificates</h2>
-            </div>
+            <SectionHeader index={3} title="Certificates" />
           </Reveal>
           <StaggerGrid className="grid gap-4 sm:grid-cols-3">
             {certificates.map((cert) => (

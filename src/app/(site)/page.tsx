@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { TypewriterHeadline } from "@/components/motion/typewriter-headline";
 import { SkillBarsGroup } from "@/components/sections/skill-bars";
+import { SectionHeader } from "@/components/ui/section-header";
 import {
   HeroEntrance,
   HeroEntranceItem,
@@ -160,30 +161,20 @@ export default async function HomePage() {
         {/* FEATURED CASE STUDIES */}
         <section className="space-y-6">
           <Reveal>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-5 w-1 rounded-full bg-emerald"
-                    aria-hidden="true"
-                  />
-                  <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                    Featured Case Studies
-                  </h2>
-                </div>
-                <p className="text-sm text-muted">
-                  Selected enterprise ERP, real-time backend, and AI product
-                  work
-                </p>
-              </div>
-              <Link
-                href="/projects"
-                className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-medium text-emerald hover:underline"
-              >
-                <span>View all {projects.length} projects</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
+            <SectionHeader
+              index={1}
+              title="Featured Case Studies"
+              subtitle="Selected enterprise ERP, real-time backend, and AI product work"
+              right={
+                <Link
+                  href="/projects"
+                  className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-medium text-emerald hover:underline"
+                >
+                  <span>View all {projects.length} projects</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              }
+            />
           </Reveal>
 
           {/* Flagship Bento Card */}
@@ -281,15 +272,7 @@ export default async function HomePage() {
         {/* CORE TECHNICAL STACK */}
         <section className="space-y-6">
           <Reveal>
-            <div className="flex items-center gap-2">
-              <span
-                className="h-5 w-1 rounded-full bg-emerald"
-                aria-hidden="true"
-              />
-              <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                Core Technical Stack
-              </h2>
-            </div>
+            <SectionHeader index={2} title="Core Technical Stack" />
           </Reveal>
           <StaggerGrid className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {skills.map((group) => (
@@ -310,9 +293,17 @@ export default async function HomePage() {
             <div className="card-surface rounded-2xl border border-line bg-card p-6 sm:p-8 lg:col-span-7">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold text-ink">
-                    Experience Snapshot
-                  </h2>
+                  <div className="flex items-baseline gap-3">
+                    <span
+                      className="font-mono text-xs font-bold tabular-nums text-emerald opacity-70 sm:text-sm"
+                      aria-hidden="true"
+                    >
+                      03&nbsp;/
+                    </span>
+                    <h2 className="text-lg font-bold text-ink">
+                      Experience Snapshot
+                    </h2>
+                  </div>
                   <Link
                     href="/about"
                     className="focus-ring rounded text-sm font-medium text-emerald hover:underline"
