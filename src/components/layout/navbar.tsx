@@ -7,7 +7,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { CommandPaletteTrigger } from "@/components/ui/command-palette";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
+import { cn, formatCvDownloadUrl } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -25,6 +26,7 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
   const [open, setOpen] = useState(false);
 
   const isExternalCv = cvUrl.startsWith("http") || cvUrl.endsWith(".pdf");
+  const downloadHref = isExternalCv ? formatCvDownloadUrl(cvUrl) : cvUrl;
 
   return (
     <header
@@ -85,9 +87,47 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
           <CommandPaletteTrigger />
           <ThemeToggle />
 
+          {isExternalCv ? (
+            <a
+              href={downloadHref}
+              download="Ashenafi_Bizuwork_CV.pdf"
+              onClick={() =>
+                trackEvent("cv_download", { source: "navbar_desktop" })
+              }
+              className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-line bg-card/85 px-4 py-2 text-xs font-semibold text-ink transition hover:border-emerald hover:text-emerald"
+            >
+              <Download
+                className="h-3.5 w-3.5 text-emerald"
+                aria-hidden="true"
+              />
+              <span>Download CV</span>
+            </a>
+          ) : (
+            <Link
+              href={downloadHref}
+              onClick={() =>
+                trackEvent("cv_download", { source: "navbar_desktop" })
+              }
+              className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-line bg-card/85 px-4 py-2 text-xs font-semibold text-ink transition hover:border-emerald hover:text-emerald"
+            >
+              <Download
+                className="h-3.5 w-3.5 text-emerald"
+                aria-hidden="true"
+              />
+              <span>CV</span>
+            </Link>
+          )}
+
           <Link
             href="/contact"
-            className="focus-ring ml-1 inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-xs font-semibold tracking-tight text-canvas transition hover:bg-emerald hover:text-on-emerald"
+            onClick={() =>
+              trackEvent("cta_click", {
+                label: "lets_talk",
+                destination: "/contact",
+                source: "navbar_desktop",
+              })
+            }
+            className="focus-ring ml-0.5 inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-xs font-semibold tracking-tight text-canvas transition hover:bg-emerald hover:text-on-emerald"
           >
             <span>Let&apos;s talk</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -159,10 +199,12 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
               <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line pt-4">
                 {isExternalCv ? (
                   <a
-                    href={cvUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setOpen(false)}
+                    href={downloadHref}
+                    download="Ashenafi_Bizuwork_CV.pdf"
+                    onClick={() => {
+                      trackEvent("cv_download", { source: "navbar_mobile" });
+                      setOpen(false);
+                    }}
                     className="focus-ring inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-subtle px-4 py-2.5 text-xs font-medium text-ink transition hover:border-emerald"
                   >
                     <Download
@@ -173,8 +215,11 @@ export function Navbar({ cvUrl = "/about#cv" }: NavbarProps) {
                   </a>
                 ) : (
                   <Link
-                    href={cvUrl}
-                    onClick={() => setOpen(false)}
+                    href={downloadHref}
+                    onClick={() => {
+                      trackEvent("cv_download", { source: "navbar_mobile" });
+                      setOpen(false);
+                    }}
                     className="focus-ring inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-subtle px-4 py-2.5 text-xs font-medium text-ink transition hover:border-emerald"
                   >
                     <Download

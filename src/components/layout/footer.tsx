@@ -5,6 +5,7 @@ import {
   TrackedLink,
 } from "@/components/analytics/tracked-link";
 import { CopyEmailButton } from "@/components/ui/copy-email-button";
+import { formatCvDownloadUrl } from "@/lib/utils";
 
 interface FooterProps {
   email: string;
@@ -24,6 +25,7 @@ export function Footer({
   cvUrl = "/about#cv",
 }: FooterProps) {
   const isExternalCv = cvUrl.startsWith("http") || cvUrl.endsWith(".pdf");
+  const downloadHref = isExternalCv ? formatCvDownloadUrl(cvUrl) : cvUrl;
 
   return (
     <footer className="border-t border-line bg-band text-ink">
@@ -191,9 +193,8 @@ export function Footer({
             </p>
             {isExternalCv ? (
               <TrackedExternalLink
-                href={cvUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={downloadHref}
+                download="Ashenafi_Bizuwork_CV.pdf"
                 eventName="cv_download"
                 eventParams={{ source: "footer" }}
                 className="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-ink transition hover:border-emerald hover:text-emerald"
@@ -203,7 +204,7 @@ export function Footer({
               </TrackedExternalLink>
             ) : (
               <TrackedLink
-                href={cvUrl}
+                href={downloadHref}
                 eventName="cv_download"
                 eventParams={{ source: "footer" }}
                 className="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-ink transition hover:border-emerald hover:text-emerald"

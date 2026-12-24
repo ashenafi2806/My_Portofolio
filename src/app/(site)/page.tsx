@@ -1,8 +1,12 @@
-import { ArrowRight, ArrowUpRight, Lock, Terminal } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, Lock, Terminal } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
-import { TrackedLink } from "@/components/analytics/tracked-link";
+import {
+  TrackedExternalLink,
+  TrackedLink,
+} from "@/components/analytics/tracked-link";
+import { formatCvDownloadUrl } from "@/lib/utils";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
 import {
   HeroEntrance,
@@ -175,6 +179,21 @@ export default async function HomePage() {
                   <span>Explore my work</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </TrackedLink>
+                {profile.cvUrl && (
+                  <TrackedExternalLink
+                    href={formatCvDownloadUrl(profile.cvUrl)}
+                    download="Ashenafi_Bizuwork_CV.pdf"
+                    eventName="cv_download"
+                    eventParams={{ source: "hero" }}
+                    className="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-card px-5 py-3.5 text-sm font-semibold text-ink transition hover:border-emerald hover:text-emerald"
+                  >
+                    <Download
+                      className="h-4 w-4 text-emerald"
+                      aria-hidden="true"
+                    />
+                    <span>Download CV</span>
+                  </TrackedExternalLink>
+                )}
                 <TrackedLink
                   href="/contact"
                   eventName="cta_click"
@@ -183,7 +202,7 @@ export default async function HomePage() {
                     destination: "/contact",
                     source: "hero",
                   }}
-                  className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-5 py-3.5 text-sm font-medium text-ink transition hover:border-emerald hover:text-emerald"
+                  className="focus-ring inline-flex items-center gap-1.5 rounded-full px-3 py-3 text-sm font-medium text-muted transition hover:text-emerald"
                 >
                   <span>Get in touch</span>
                 </TrackedLink>
@@ -622,6 +641,18 @@ export default async function HomePage() {
                 <span>View Credentials</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
+              {profile.cvUrl && (
+                <TrackedExternalLink
+                  href={formatCvDownloadUrl(profile.cvUrl)}
+                  download="Ashenafi_Bizuwork_CV.pdf"
+                  eventName="cv_download"
+                  eventParams={{ source: "anchor_band" }}
+                  className="focus-ring inline-flex items-center gap-2 rounded-full border border-line-anchor px-5 py-3 text-sm font-medium text-on-anchor transition hover:border-emerald hover:text-emerald"
+                >
+                  <Download className="h-4 w-4 text-emerald" aria-hidden="true" />
+                  <span>Download CV</span>
+                </TrackedExternalLink>
+              )}
               <Link
                 href="/contact"
                 className="focus-ring inline-flex items-center gap-2 rounded-full border border-line-anchor px-5 py-3 text-sm font-medium text-on-anchor transition hover:border-emerald hover:text-emerald"

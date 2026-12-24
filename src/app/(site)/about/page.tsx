@@ -20,6 +20,7 @@ import {
   getExperiences,
   getProfile,
 } from "@/lib/cms/data";
+import { formatCvDownloadUrl } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "About & Experience",
@@ -100,9 +101,8 @@ export default async function AboutPage() {
             <div className="space-y-3 pt-1">
               {profile.cvUrl ? (
                 <TrackedExternalLink
-                  href={profile.cvUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={formatCvDownloadUrl(profile.cvUrl)}
+                  download="Ashenafi_Bizuwork_CV.pdf"
                   eventName="cv_download"
                   eventParams={{ source: "about_sidebar" }}
                   className="focus-ring inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-semibold text-canvas transition hover:bg-emerald hover:text-on-emerald"
