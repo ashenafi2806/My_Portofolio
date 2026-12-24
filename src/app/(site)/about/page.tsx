@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import { TrackedExternalLink } from "@/components/analytics/tracked-link";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
 import { Reveal, StaggerGrid, StaggerItem } from "@/components/motion/reveal";
 import { ExperienceTimeline } from "@/components/sections/experience-timeline";
@@ -90,6 +91,7 @@ export default async function AboutPage() {
                 <CopyEmailButton
                   email={profile.email}
                   label={profile.email}
+                  trackingSource="about_sidebar"
                   className="w-full justify-between rounded-full px-4 py-2.5"
                 />
               </div>
@@ -97,15 +99,17 @@ export default async function AboutPage() {
 
             <div className="space-y-3 pt-1">
               {profile.cvUrl ? (
-                <a
+                <TrackedExternalLink
                   href={profile.cvUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  eventName="cv_download"
+                  eventParams={{ source: "about_sidebar" }}
                   className="focus-ring inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-semibold text-canvas transition hover:bg-emerald hover:text-on-emerald"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Download Clean CV (PDF)</span>
-                </a>
+                </TrackedExternalLink>
               ) : (
                 <div className="rounded-2xl border border-dashed border-line bg-subtle p-4 text-xs text-muted">
                   <div className="flex items-center gap-2 font-mono font-semibold text-ink">

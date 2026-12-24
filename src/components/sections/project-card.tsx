@@ -1,7 +1,7 @@
 import { ArrowUpRight, Lock } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { ViewTransition } from "react";
+import { TrackedLink } from "@/components/analytics/tracked-link";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
 import type { Project } from "@/lib/cms/schemas";
 
@@ -12,9 +12,15 @@ interface ProjectCardProps {
 export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <SpotlightCard className="h-full rounded-3xl">
-      <Link
+      <TrackedLink
         href={`/projects/${project.slug}`}
         transitionTypes={["nav-forward"]}
+        eventName="project_open"
+        eventParams={{
+          slug: project.slug,
+          category: project.category,
+          source: "project_card",
+        }}
         className="focus-ring group flex h-full flex-col justify-between rounded-3xl p-5 sm:p-6"
       >
         <div className="space-y-5">
@@ -108,7 +114,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
             />
           </span>
         </div>
-      </Link>
+      </TrackedLink>
     </SpotlightCard>
   );
 }

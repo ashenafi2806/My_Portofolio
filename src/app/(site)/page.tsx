@@ -2,6 +2,7 @@ import { ArrowRight, ArrowUpRight, Lock, Terminal } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
+import { TrackedLink } from "@/components/analytics/tracked-link";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
 import {
   HeroEntrance,
@@ -160,20 +161,32 @@ export default async function HomePage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <Link
+                <TrackedLink
                   href="/projects"
                   transitionTypes={["nav-forward"]}
+                  eventName="cta_click"
+                  eventParams={{
+                    label: "explore_work",
+                    destination: "/projects",
+                    source: "hero",
+                  }}
                   className="focus-ring inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-canvas transition hover:bg-emerald hover:text-on-emerald"
                 >
                   <span>Explore my work</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
+                </TrackedLink>
+                <TrackedLink
                   href="/contact"
+                  eventName="cta_click"
+                  eventParams={{
+                    label: "get_in_touch",
+                    destination: "/contact",
+                    source: "hero",
+                  }}
                   className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-5 py-3.5 text-sm font-medium text-ink transition hover:border-emerald hover:text-emerald"
                 >
                   <span>Get in touch</span>
-                </Link>
+                </TrackedLink>
               </div>
             </HeroEntranceItem>
           </HeroEntrance>
@@ -333,9 +346,15 @@ export default async function HomePage() {
             {flagship && (
               <Reveal>
                 <SpotlightCard className="rounded-3xl">
-                  <Link
+                  <TrackedLink
                     href={`/projects/${flagship.slug}`}
                     transitionTypes={["nav-forward"]}
+                    eventName="project_open"
+                    eventParams={{
+                      slug: flagship.slug,
+                      category: flagship.category,
+                      source: "home_flagship",
+                    }}
                     className="focus-ring group block rounded-3xl p-6 sm:p-10"
                   >
                     <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
@@ -429,7 +448,7 @@ export default async function HomePage() {
                         </div>
                       </ViewTransition>
                     </div>
-                  </Link>
+                  </TrackedLink>
                 </SpotlightCard>
               </Reveal>
             )}

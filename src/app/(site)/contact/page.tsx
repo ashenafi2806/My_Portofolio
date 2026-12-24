@@ -88,6 +88,7 @@ export default async function ContactPage() {
                 <CopyEmailButton
                   email={profile.email}
                   label={profile.email}
+                  trackingSource="contact_sidebar"
                   className="w-full justify-between rounded-full bg-subtle px-4 py-3 text-xs sm:text-sm"
                 />
                 <div className="flex items-center justify-between gap-2 rounded-full border border-line bg-subtle px-4 py-3 text-xs">

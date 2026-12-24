@@ -2,17 +2,20 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 interface CopyEmailButtonProps {
   email: string;
   label?: string;
+  trackingSource?: string;
   className?: string;
 }
 
 export function CopyEmailButton({
   email,
   label = "Copy Email",
+  trackingSource = "button",
   className,
 }: CopyEmailButtonProps) {
   const [copied, setCopied] = useState(false);
@@ -30,6 +33,7 @@ export function CopyEmailButton({
       document.execCommand("copy");
       document.body.removeChild(textarea);
     }
+    trackEvent("copy_email", { source: trackingSource });
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2400);
   }

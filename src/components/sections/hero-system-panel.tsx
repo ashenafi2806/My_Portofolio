@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { HeroSceneWrapper } from "@/components/three/hero-scene-wrapper";
 import type { HeroTabMode } from "@/components/three/hero-core-canvas";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 interface ArchitectureTrack {
@@ -84,7 +85,10 @@ export function HeroSystemPanel() {
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
-                  onClick={() => setActiveTab(track.id)}
+                  onClick={() => {
+                    setActiveTab(track.id);
+                    trackEvent("architecture_tab", { domain: track.id });
+                  }}
                   className={cn(
                     "focus-ring group relative flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left transition",
                     isSelected ? "text-ink" : "text-muted hover:text-ink"

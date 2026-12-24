@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import type { Project, ProjectCategory } from "@/lib/cms/schemas";
 import { cn } from "@/lib/utils";
 import { ProjectCard } from "./project-card";
@@ -147,7 +148,10 @@ export function ProjectsBrowser({ projects }: ProjectsBrowserProps) {
               type="button"
               role="tab"
               aria-selected={isActive}
-              onClick={() => setActive(cat.id)}
+              onClick={() => {
+                setActive(cat.id);
+                trackEvent("project_filter", { category: cat.id });
+              }}
               className={cn(
                 "focus-ring relative inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition sm:text-sm",
                 isActive

@@ -1,5 +1,9 @@
 import { ArrowUp, ArrowUpRight, Download } from "lucide-react";
 import Link from "next/link";
+import {
+  TrackedExternalLink,
+  TrackedLink,
+} from "@/components/analytics/tracked-link";
 import { CopyEmailButton } from "@/components/ui/copy-email-button";
 
 interface FooterProps {
@@ -45,15 +49,22 @@ export function Footer({
             <CopyEmailButton
               email={email}
               label={email}
+              trackingSource="footer"
               className="rounded-full border-line bg-card px-5 py-3 text-xs sm:text-sm"
             />
-            <Link
+            <TrackedLink
               href="/contact"
+              eventName="cta_click"
+              eventParams={{
+                label: "start_conversation",
+                destination: "/contact",
+                source: "footer",
+              }}
               className="focus-ring inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-semibold text-canvas transition hover:bg-emerald hover:text-on-emerald"
             >
               <span>Start a conversation</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            </TrackedLink>
           </div>
         </div>
 
@@ -179,23 +190,27 @@ export function Footer({
               Full-Stack &amp; Mobile SWE based in Addis Ababa (EAT / UTC+3), open to local and remote engineering teams.
             </p>
             {isExternalCv ? (
-              <a
+              <TrackedExternalLink
                 href={cvUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                eventName="cv_download"
+                eventParams={{ source: "footer" }}
                 className="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-ink transition hover:border-emerald hover:text-emerald"
               >
                 <Download className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
                 <span>Download Clean CV</span>
-              </a>
+              </TrackedExternalLink>
             ) : (
-              <Link
+              <TrackedLink
                 href={cvUrl}
+                eventName="cv_download"
+                eventParams={{ source: "footer" }}
                 className="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-ink transition hover:border-emerald hover:text-emerald"
               >
                 <Download className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
                 <span>View CV &amp; Resume</span>
-              </Link>
+              </TrackedLink>
             )}
           </div>
         </div>

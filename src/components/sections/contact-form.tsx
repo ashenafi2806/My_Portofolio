@@ -8,6 +8,7 @@ import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { submitContactForm } from "@/actions/contact";
+import { trackEvent } from "@/lib/analytics";
 import { contactFormSchema, type ContactFormValues } from "@/lib/cms/schemas";
 
 declare global {
@@ -68,12 +69,14 @@ export function ContactForm() {
     });
 
     if (result.ok) {
+      trackEvent("contact_submit", { status: "success" });
       setStatus({ type: "success", text: result.message });
       reset();
       if (typeof window !== "undefined" && window.turnstile) {
         window.turnstile.reset();
       }
     } else {
+      trackEvent("contact_submit", { status: "error" });
       setStatus({ type: "error", text: result.message });
     }
   }
