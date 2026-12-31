@@ -4,6 +4,7 @@ import {
   buildFallbackReply,
   buildSystemInstruction,
   inferActionsForContext,
+  sanitizeReplyText,
   type PortfolioKnowledge,
 } from "@/lib/chat/context";
 import {
@@ -157,17 +158,19 @@ export async function POST(req: Request) {
   const geminiReply = await callGemini(parsed.data.messages, knowledge);
 
   if (geminiReply) {
+    const cleanReply = sanitizeReplyText(geminiReply);
     return NextResponse.json({
-      reply: geminiReply,
+      reply: cleanReply,
       actions: inferActionsForContext(
-        `${latestQuestion}\n${geminiReply}`,
+        latestQuestion,
+        cleanReply,
         knowledge
       ),
       source: "gemini",
     });
   }
 
-  const fallback = buildFallbackReply(latestQuestion, knowledge);
+  const fallback = buildFallbackReply(parsed.data.messages, knowledge);
   return NextResponse.json({
     reply: fallback.reply,
     actions: fallback.actions,

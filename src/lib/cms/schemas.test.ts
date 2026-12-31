@@ -53,13 +53,23 @@ describe("CMS Seed & Validation Schemas", () => {
     expect(invalidEmail.success).toBe(false);
   });
 
-  it("validates chat payloads and rejects empty or non-user trailing turns", () => {
+  it("validates chat payloads, enforces 500-char max only on long input, and rejects non-user trailing turns", () => {
     const valid = chatRequestSchema.safeParse({
       messages: [
         { role: "user", content: "What ERP projects did Ashenafi build?" },
       ],
     });
     expect(valid.success).toBe(true);
+
+    const exact500 = chatRequestSchema.safeParse({
+      messages: [{ role: "user", content: "a".repeat(500) }],
+    });
+    expect(exact500.success).toBe(true);
+
+    const over500 = chatRequestSchema.safeParse({
+      messages: [{ role: "user", content: "a".repeat(501) }],
+    });
+    expect(over500.success).toBe(false);
 
     const trailingAssistant = chatRequestSchema.safeParse({
       messages: [{ role: "assistant", content: "Hello" }],

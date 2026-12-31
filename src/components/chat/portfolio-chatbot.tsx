@@ -30,11 +30,13 @@ const INITIAL_MESSAGE: UiMessage = {
     "Hi — ask me anything about Ashenafi's ERP systems, Flutter mobile work, Next.js projects, experience, or availability.",
 };
 
+const MAX_CHARS = 500;
+
 const QUICK_PROMPTS = [
+  "Why hire him?",
   "Which ERP & backend systems did he build?",
-  "What is his tech stack & mobile experience?",
-  "Is he available for full-time SWE roles?",
-  "How can I download his CV or contact him?",
+  "How many years of experience with NestJS?",
+  "How can I contact him or download his CV?",
 ];
 
 export function PortfolioChatbot({ email }: { email: string }) {
@@ -83,6 +85,10 @@ export function PortfolioChatbot({ email }: { email: string }) {
   ) {
     const text = rawText.trim();
     if (!text || loading) return;
+    if (text.length > MAX_CHARS) {
+      setError(`Please keep questions under ${MAX_CHARS} characters (${text.length}/${MAX_CHARS}).`);
+      return;
+    }
 
     trackEvent("chatbot_prompt", { kind });
     setError(null);
@@ -159,6 +165,9 @@ export function PortfolioChatbot({ email }: { email: string }) {
   }
 
   const showQuickPrompts = messages.length === 1 && !loading;
+  const trimmedLength = input.trim().length;
+  const isOverLimit = trimmedLength > MAX_CHARS;
+  const isNearLimit = input.length >= 420 && !isOverLimit;
 
   return (
     <>
@@ -338,6 +347,29 @@ export function PortfolioChatbot({ email }: { email: string }) {
                             );
                           }
 
+                          if (action.kind === "external") {
+                            return (
+                              <a
+                                key={action.href}
+                                href={action.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => {
+                                  trackEvent("chatbot_action_click", {
+                                    target: action.href,
+                                  });
+                                }}
+                                className="focus-ring inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-emerald hover:text-emerald"
+                              >
+                                <span>{action.label}</span>
+                                <ArrowUpRight
+                                  className="h-3 w-3 text-emerald"
+                                  aria-hidden="true"
+                                />
+                              </a>
+                            );
+                          }
+
                           return (
                             <Link
                               key={action.href}
@@ -408,26 +440,56 @@ export function PortfolioChatbot({ email }: { email: string }) {
                 e.preventDefault();
                 sendQuestion(input, "custom");
               }}
-              className="flex items-center gap-2 border-t border-line bg-card px-4 py-3"
+              className="space-y-1.5 border-t border-line bg-card px-4 py-3"
             >
-              <input
-                ref={inputRef}
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                maxLength={500}
-                placeholder="Ask about projects, stack, CV..."
-                aria-label="Ask a question about Ashenafi's portfolio"
-                className="focus-ring min-w-0 flex-1 rounded-full border border-line bg-subtle px-4 py-2 text-sm text-ink placeholder:text-muted focus:border-emerald"
-              />
-              <button
-                type="submit"
-                disabled={loading || input.trim().length === 0}
-                aria-label="Send question"
-                className="focus-ring inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-canvas transition hover:bg-emerald hover:text-on-emerald disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={input}
+                  onChange={(e) => {
+                    setInput(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder="Ask about projects, stack, CV..."
+                  aria-label="Ask a question about Ashenafi's portfolio"
+                  aria-invalid={isOverLimit}
+                  className={cn(
+                    "focus-ring min-w-0 flex-1 rounded-full border bg-subtle px-4 py-2 text-sm text-ink placeholder:text-muted",
+                    isOverLimit
+                      ? "border-red-500/70 focus:border-red-500"
+                      : "border-line focus:border-emerald"
+                  )}
+                />
+                <button
+                  type="submit"
+                  disabled={loading || trimmedLength === 0 || isOverLimit}
+                  aria-label="Send question"
+                  className="focus-ring inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-canvas transition hover:bg-emerald hover:text-on-emerald disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="flex items-center justify-between px-2 font-mono text-[10px]">
+                <span className={isOverLimit ? "text-red-500" : "text-muted"}>
+                  {isOverLimit
+                    ? `Shorten by ${trimmedLength - MAX_CHARS} character${trimmedLength - MAX_CHARS === 1 ? "" : "s"}`
+                    : "Under 80-word factual answers"}
+                </span>
+                <span
+                  aria-live="polite"
+                  className={cn(
+                    "tabular-nums",
+                    isOverLimit
+                      ? "font-semibold text-red-500"
+                      : isNearLimit
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-muted"
+                  )}
+                >
+                  {input.length} / {MAX_CHARS}
+                </span>
+              </div>
             </form>
           </motion.section>
         )}
