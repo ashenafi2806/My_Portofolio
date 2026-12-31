@@ -1,5 +1,6 @@
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { Suspense } from "react";
+import { PortfolioChatbot } from "@/components/chat/portfolio-chatbot";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { CommandPalette } from "@/components/ui/command-palette";
@@ -31,6 +32,7 @@ export default async function SiteLayout({
           cvUrl={profile.cvUrl || "/about#cv"}
         />
       </div>
+      <PortfolioChatbot email={profile.email} />
       {gaId && <GoogleAnalytics gaId={gaId} />}
     </>
   );

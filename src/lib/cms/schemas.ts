@@ -117,3 +117,39 @@ export const contactFormSchema = z.object({
 });
 
 export type ContactFormValues = z.infer<typeof contactFormSchema>;
+
+export const chatMessageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z
+    .string()
+    .trim()
+    .min(1, "Please enter a question.")
+    .max(500, "Questions are limited to 500 characters."),
+});
+
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+
+export const chatRequestSchema = z.object({
+  messages: z
+    .array(chatMessageSchema)
+    .min(1, "At least one message is required.")
+    .max(10, "Conversation history limit reached.")
+    .refine(
+      (msgs) => msgs[msgs.length - 1]?.role === "user",
+      "The latest message must come from the visitor."
+    ),
+});
+
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
+
+export interface ChatAction {
+  label: string;
+  href: string;
+  kind: "route" | "download" | "external" | "copy_email";
+}
+
+export interface ChatResponse {
+  reply: string;
+  actions: ChatAction[];
+  source: "gemini" | "fallback";
+}

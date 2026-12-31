@@ -10,6 +10,9 @@ export interface AnalyticsEventMap {
   architecture_tab: { domain: string };
   contact_submit: { status: "success" | "error" };
   cta_click: { label: string; destination: string; source: string };
+  chatbot_open: { source: string };
+  chatbot_prompt: { kind: "quick_chip" | "custom" };
+  chatbot_action_click: { target: string };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;

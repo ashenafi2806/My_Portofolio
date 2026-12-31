@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  chatRequestSchema,
   contactFormSchema,
   profileSchema,
   projectSchema,
@@ -50,5 +51,22 @@ describe("CMS Seed & Validation Schemas", () => {
       turnstileToken: "",
     });
     expect(invalidEmail.success).toBe(false);
+  });
+
+  it("validates chat payloads and rejects empty or non-user trailing turns", () => {
+    const valid = chatRequestSchema.safeParse({
+      messages: [
+        { role: "user", content: "What ERP projects did Ashenafi build?" },
+      ],
+    });
+    expect(valid.success).toBe(true);
+
+    const trailingAssistant = chatRequestSchema.safeParse({
+      messages: [{ role: "assistant", content: "Hello" }],
+    });
+    expect(trailingAssistant.success).toBe(false);
+
+    const empty = chatRequestSchema.safeParse({ messages: [] });
+    expect(empty.success).toBe(false);
   });
 });
